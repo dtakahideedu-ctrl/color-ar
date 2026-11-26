@@ -2,406 +2,2535 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>AR Color Coordinator Camera - Lesson 7</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0e0f11">
+  <meta name="description" content="英語コミュニケーションⅡ Lesson 7: Some Secrets about Colors のパフォーマンステスト用 AR 壁色コーディネーター">
+  <title>AR Color Coordinator Camera — Lesson 7</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
+    :root {
+      color-scheme: dark;
+      --bg: #0e0f11;
+      --surface: #16171a;
+      --surface-2: #1e1f23;
+      --surface-3: #2a2b31;
+      --line: #2e3036;
+      --line-soft: #24252a;
+      --text: #f3f3f5;
+      --text-2: #b6b8be;
+      --text-3: #868990;
+      --accent: #4dabf7;
+      --accent-strong: #228be6;
+      --accent-soft: rgb(77 171 247 / 0.16);
+      --amber: #ffd43b;
+      --amber-soft: rgb(255 212 59 / 0.14);
+      --mint: #63e6be;
+      --mint-soft: rgb(99 230 190 / 0.14);
+      --danger: #ff8787;
+      --hud: rgb(14 15 17 / 0.82);
+      --hud-line: rgb(255 255 255 / 0.12);
+      --r: 14px;
+      --r-lg: 20px;
+      --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Yu Gothic", Meiryo, system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-en: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.6;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; touch-action: manipulation; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    svg { flex-shrink: 0; }
+    .sr-only {
+      position: fixed; left: 0; top: 0; width: 1px; height: 1px;
+      opacity: 0; pointer-events: none; overflow: hidden;
+    }
+
+    /* ===== App layout (mobile first) ===== */
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr) auto auto;
+      height: 100vh;
+      height: 100dvh;
+    }
+
+    .appbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: calc(8px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left));
+    }
+    .brand { min-width: 0; display: grid; line-height: 1.15; }
+    .brand-eyebrow {
+      font-size: 10.5px; font-weight: 700; color: var(--amber);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .brand-title {
+      margin: 2px 0 0;
+      font-family: var(--font-en);
+      font-size: 17px; font-weight: 800; letter-spacing: -0.02em;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .seg {
+      display: inline-flex; gap: 3px; padding: 3px; flex-shrink: 0;
+      background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px;
+    }
+    .seg-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      min-height: 38px; padding: 0 12px;
+      border: 0; border-radius: 999px; background: transparent;
+      color: var(--text-2); font-size: 13px; font-weight: 700;
+      transition: background-color .15s, color .15s;
+    }
+    .seg-btn svg { width: 16px; height: 16px; }
+    .seg-btn[aria-pressed="true"] { background: var(--accent-strong); color: #fff; }
+    .seg-btn:not([aria-pressed="true"]):hover { background: var(--surface-3); color: var(--text); }
+
+    .stage { min-height: 0; padding: 0 10px; }
+
+    /* ===== Viewfinder ===== */
+    .viewport {
+      position: relative;
+      height: 100%;
+      min-height: 170px;
+      border-radius: var(--r-lg);
+      overflow: hidden;
+      background: #000;
+      isolation: isolate;
       user-select: none;
       -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .room-svg, .video, .overlay-clip { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .room-svg { display: block; }
+    .wall-paint { transition: fill .35s var(--ease); }
+    .video { object-fit: cover; display: none; background: #000; }
+    .video.is-on { display: block; }
+    .is-mirrored { transform: scaleX(-1); }
+    .overlay-clip {
+      display: none; pointer-events: none;
+      mix-blend-mode: multiply;
+      transition: opacity .25s var(--ease);
+    }
+    .overlay-clip.is-on { display: block; }
+    .overlay-clip canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .split-line {
+      position: absolute; top: 0; bottom: 0; left: 50%;
+      width: 2px; margin-left: -1px;
+      background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / .15);
+      z-index: 4; display: none; pointer-events: none;
+    }
+    .split-line.is-on { display: block; }
+    .split-knob {
+      position: absolute; top: 38%; left: 50%;
+      width: 44px; height: 44px; margin: -22px 0 0 -22px;
+      border: 0; border-radius: 50%; background: #fff; color: #1d1d1f;
+      display: grid; place-items: center;
+      box-shadow: 0 4px 14px rgb(0 0 0 / .35);
+      pointer-events: auto; cursor: ew-resize; touch-action: none;
+    }
+    .split-tag {
+      position: absolute; top: 58px; z-index: 4;
+      padding: 3px 10px; border-radius: 999px;
+      background: var(--hud); color: #fff; font-size: 11.5px; font-weight: 700;
+      pointer-events: none; display: none;
+    }
+    .split-tag.is-on { display: inline-block; }
+    .viewport.has-toast .split-tag { opacity: 0; }
+    .split-tag.left { left: 12px; }
+    .split-tag.right { right: 12px; }
+    .peek-badge {
+      position: absolute; left: 50%; top: 58px; transform: translateX(-50%); z-index: 5;
+      padding: 4px 12px; border-radius: 999px; background: #fff; color: #1d1d1f;
+      font-size: 12px; font-weight: 800; pointer-events: none; white-space: nowrap;
     }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background-color: #121212;
-      color: #ffffff;
-      height: 100vh;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
+    .vf-top {
+      position: absolute; top: 10px; left: 10px; right: 10px; z-index: 6;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+      pointer-events: none;
+    }
+    .vf-group { display: flex; flex-wrap: wrap; gap: 6px; pointer-events: auto; }
+    .vf-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      min-height: 38px; padding: 0 12px;
+      border-radius: 999px; border: 1px solid var(--hud-line);
+      background: var(--hud); color: var(--text);
+      font-size: 12.5px; font-weight: 700; white-space: nowrap;
+      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    }
+    .vf-chip svg { width: 15px; height: 15px; }
+    .vf-chip:hover { border-color: rgb(255 255 255 / .3); }
+    .vf-chip[aria-pressed="true"] { background: var(--accent-strong); border-color: transparent; color: #fff; }
+    .vf-tool { -webkit-touch-callout: none; }
+
+    .vf-hint {
+      position: absolute; left: 50%; top: 36%; transform: translate(-50%, -50%); z-index: 5;
+      max-width: 82%; padding: 10px 16px; border-radius: 14px;
+      background: var(--hud); border: 1px dashed rgb(255 255 255 / .45);
+      font-size: 13px; font-weight: 700; text-align: center; line-height: 1.5;
+      pointer-events: none;
+    }
+    .tap-marker {
+      position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px;
+      border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 2px rgb(0 0 0 / .25);
+      pointer-events: none; z-index: 5; opacity: 0;
+    }
+    .tap-marker.go { animation: tapPulse 1.1s var(--ease) forwards; }
+    @keyframes tapPulse {
+      0% { opacity: 1; transform: scale(.4); }
+      60% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.15); }
+    }
+    .toast {
+      position: absolute; left: 50%; top: 56px; z-index: 7;
+      max-width: calc(100% - 24px); width: max-content;
+      transform: translate(-50%, -6px); opacity: 0;
+      padding: 8px 14px; border-radius: 12px;
+      background: rgb(14 15 17 / .92); border: 1px solid var(--hud-line);
+      font-size: 13px; font-weight: 600; line-height: 1.5;
+      transition: opacity .2s, transform .2s var(--ease);
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.warn { border-color: rgb(255 212 59 / .55); color: #ffe8a3; }
+    .flash { position: absolute; inset: 0; z-index: 8; background: #fff; opacity: 0; pointer-events: none; }
+    .flash.go { animation: flash .5s ease-out; }
+    @keyframes flash { 0% { opacity: 0; } 15% { opacity: .85; } 100% { opacity: 0; } }
+
+    /* ===== HUD (presentation script) ===== */
+    .hud {
+      position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 6;
+      max-height: 52%; overflow-y: auto; overscroll-behavior: contain;
+      padding: 8px 10px 10px;
+      background: var(--hud); border: 1px solid var(--hud-line); border-radius: 16px;
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+      box-shadow: 0 6px 20px rgb(0 0 0 / .35);
+    }
+    .hud-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .hud-meta { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .hud-dot { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #fff; flex-shrink: 0; }
+    .hud-color { font-size: 12px; font-weight: 800; white-space: nowrap; }
+    .hud-step { font-size: 11.5px; font-weight: 800; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hud-ctrl { display: flex; gap: 5px; flex-shrink: 0; }
+    .hud-btn {
+      min-width: 36px; height: 36px; padding: 0 9px;
+      display: inline-grid; place-items: center;
+      border: 0; border-radius: 999px;
+      background: rgb(255 255 255 / .1); color: #fff;
+      font-size: 11.5px; font-weight: 800;
+    }
+    .hud-btn:hover { background: var(--accent-strong); }
+    .hud-btn svg { width: 16px; height: 16px; }
+    .hud-btn.is-speaking { background: var(--accent-strong); }
+    .hud-en {
+      margin: 6px 0 0;
+      font-family: var(--font-en);
+      font-size: clamp(14px, 0.9vw + 10.5px, 19px);
+      line-height: 1.45; font-weight: 600;
+    }
+    .hud-reply { margin: 4px 0 0; font-family: var(--font-en); font-size: 13px; color: var(--mint); }
+    .hud-jp { margin: 4px 0 0; font-size: 12px; color: var(--text-2); line-height: 1.5; }
+    @media (max-width: 640px), (max-height: 560px) {
+      .hud-btn { min-width: 32px; height: 32px; padding: 0 8px; }
+      .hud-jp { font-size: 11.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      .hud-target { font-size: 11px; margin-top: 4px; }
+      .hud-en { margin-top: 4px; }
+    }
+    @media (max-height: 560px) {
+      .hud-en { font-size: 13.5px; }
+      .hud-jp { -webkit-line-clamp: 1; }
+      .hud-target { display: none; }
+      .split-tag, .toast { top: 54px; }
+    }
+    .hud-target { margin: 6px 0 0; font-size: 11.5px; color: var(--amber); }
+    .hud.is-client .hud-step,
+    .hud.is-client #hud-prev,
+    .hud.is-client #hud-next,
+    .hud.is-client #hud-speak { display: none; }
+    .hud-client { padding: 4px 2px 0; }
+    .hud-client-name { margin: 2px 0 0; font-family: var(--font-en); font-size: clamp(22px, 2vw + 14px, 30px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+    .hud-client-effect { margin: 2px 0 0; font-family: var(--font-en); font-size: 15px; font-weight: 600; color: var(--accent); }
+    .hud-client-jp { margin: 2px 0 0; font-size: 12px; color: var(--text-2); }
+    mark { background: rgb(77 171 247 / .28); color: #fff; border-radius: 4px; padding: 0 3px; }
+    .slash { color: var(--amber); font-weight: 800; }
+    @media (max-width: 430px) {
+      .lbl-wide, .hud-color { display: none; }
+      .vf-tool { padding: 0 11px; }
+      .brand-title { font-size: 16px; }
     }
 
-    /* ビューファインダー（カメラ表示エリア） */
-    .camera-wrapper {
+    /* ===== Palette dock ===== */
+    .dock { display: flex; align-items: center; gap: 10px; padding: 6px 10px 10px; min-width: 0; }
+    .palette {
       position: relative;
-      flex: 1;
-      width: 100%;
-      background-color: #000;
-      overflow: hidden;
-    }
-
-    video#camera-feed {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    /* カメラ非対応・オフ時の代替画像（フォールバック） */
-    .room-fallback {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: radial-gradient(circle at 50% 30%, #3a3a3a, #1a1a1a);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      color: #aaa;
-      padding: 20px;
-      text-align: center;
-    }
-
-    /* ARカラーオーバーレイ（ブレンドモード） */
-    .ar-overlay {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      mix-blend-mode: multiply; /* 映像の陰影を残して着色 */
-      opacity: 0.65;
-      transition: background-color 0.4s ease, opacity 0.3s ease;
-    }
-
-    /* プレゼンテーションHUD（上部オーバーレイ） */
-    .hud-overlay {
-      position: absolute;
-      top: 16px;
-      left: 16px;
-      right: 16px;
-      background: rgba(18, 18, 18, 0.85);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border-radius: 12px;
-      padding: 12px 16px;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      pointer-events: none;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
-    }
-
-    .hud-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 6px;
-    }
-
-    .hud-title {
-      font-size: 14px;
-      font-weight: 700;
-      color: #4dabf7;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    .hud-badge {
-      font-size: 11px;
-      background: rgba(255, 255, 255, 0.2);
-      padding: 2px 8px;
-      border-radius: 10px;
-    }
-
-    .hud-script {
-      font-size: 13.5px;
-      line-height: 1.4;
-      color: #f1f3f5;
-    }
-
-    .hud-target-grammar {
-      font-size: 11px;
-      color: #ffd43b;
-      margin-top: 4px;
-      font-style: italic;
-    }
-
-    /* 下部コントロールパネル */
-    .control-panel {
-      background-color: #1a1a1a;
-      border-top: 1px solid #2d2d2d;
-      padding: 12px 16px 20px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      z-index: 10;
-    }
-
-    /* お悩みシチュエーション選択タブ */
-    .scenario-tabs {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
+      flex: 1; min-width: 0;
+      display: flex; gap: 8px;
+      overflow-x: auto; padding: 9px 2px 2px;
       scrollbar-width: none;
     }
-    .scenario-tabs::-webkit-scrollbar {
-      display: none;
+    .palette::-webkit-scrollbar { display: none; }
+    .swatch {
+      position: relative; flex: 1 0 64px; max-width: 128px; min-height: 56px;
+      padding: 6px 4px; border-radius: var(--r);
+      border: 1px solid var(--line); background: var(--surface-2); color: var(--text-2);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+      font-family: var(--font-en); font-size: 12px; font-weight: 700; line-height: 1.15; white-space: nowrap;
+      transition: border-color .15s, background-color .15s, transform .15s var(--ease);
     }
-
-    .tab-btn {
-      background: #2a2a2a;
-      border: 1px solid #444;
-      color: #bbb;
-      padding: 6px 12px;
-      border-radius: 20px;
-      font-size: 12px;
-      white-space: nowrap;
-      cursor: pointer;
-      transition: all 0.2s;
+    .swatch:hover { transform: translateY(-1px); border-color: rgb(255 255 255 / .22); }
+    .swatch[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: #fff; box-shadow: inset 0 0 0 1px var(--accent); }
+    .swatch-dot { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .28), 0 2px 6px rgb(0 0 0 / .35); }
+    .swatch-dot.is-off { background: linear-gradient(135deg, transparent 45%, #ff6b6b 45%, #ff6b6b 55%, transparent 55%), #e4e2dc !important; }
+    .swatch-rec {
+      position: absolute; top: -8px; right: -3px;
+      padding: 1px 6px; border-radius: 999px;
+      background: var(--amber); color: #1d1d1f;
+      font-size: 9.5px; font-weight: 800; display: none;
     }
-
-    .tab-btn.active {
-      background: #228be6;
-      border-color: #228be6;
-      color: #fff;
-      font-weight: bold;
+    .swatch.is-rec .swatch-rec { display: block; }
+    .shutter {
+      position: relative; flex: 0 0 auto;
+      width: 56px; height: 56px; padding: 0;
+      border: 0; border-radius: 50%; background: transparent;
     }
+    .shutter::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px solid #fff; }
+    .shutter::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: #fff; transition: transform .12s; }
+    .shutter:hover::after { background: #e9ecef; }
+    .shutter:active::after { transform: scale(.88); }
 
-    /* カラーパレット一覧 */
-    .palette-container {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
+    /* ===== Sheet (tabs + panels) ===== */
+    .sheet {
+      min-height: 0; display: flex; flex-direction: column;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      border-radius: 20px 20px 0 0;
+      padding-bottom: env(safe-area-inset-bottom);
     }
-
-    .color-swatch {
-      flex: 1;
-      height: 48px;
-      border-radius: 10px;
-      border: 2px solid transparent;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 11px;
-      font-weight: 600;
-      color: #fff;
-      text-shadow: 0 1px 2px rgba(0,0,0,0.8);
-      position: relative;
-      transition: transform 0.15s ease, border-color 0.2s;
+    .tabbar { display: flex; align-items: center; gap: 4px; padding: 8px 8px 6px; border-bottom: 1px solid var(--line-soft); }
+    .tabs { display: flex; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      position: relative; flex: 1 0 auto;
+      min-height: 40px; padding: 0 10px;
+      border: 0; border-radius: 999px; background: transparent;
+      color: var(--text-3); font-size: 13px; font-weight: 800; white-space: nowrap;
     }
-
-    .color-swatch:active {
-      transform: scale(0.95);
+    .tab:hover { color: var(--text); }
+    .tab[aria-selected="true"] { background: var(--surface-3); color: var(--text); }
+    .tab .dot { position: absolute; top: 7px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); display: none; }
+    .tab.has-dot .dot { display: block; }
+    .sheet-toggle {
+      flex: 0 0 auto; width: 40px; height: 40px;
+      display: grid; place-items: center;
+      border: 0; border-radius: 50%; background: var(--surface-2); color: var(--text-2);
     }
-
-    .color-swatch.active {
-      border-color: #ffffff;
-      box-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
-      transform: translateY(-2px);
+    .sheet-toggle svg { width: 18px; height: 18px; transition: transform .2s; }
+    .sheet.is-collapsed .sheet-toggle svg { transform: rotate(180deg); }
+    .sheet-body {
+      height: min(31vh, 300px);
+      height: min(31dvh, 300px);
+      overflow-y: auto; overscroll-behavior: contain;
+      padding: 14px 16px 24px;
     }
+    .sheet.is-collapsed .sheet-body { display: none; }
 
-    /* スウォッチ個別カラー */
-    .swatch-blue { background-color: #1971c2; }
-    .swatch-white { background-color: #f8f9fa; color: #222; text-shadow: none; }
-    .swatch-brown { background-color: #795548; }
-    .swatch-green { background-color: #2f9e44; }
-    .swatch-red { background-color: #e03131; }
-
-    /* カメラ切り替え・再接続フッター */
-    .bottom-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      color: #888;
+    /* ===== Panels ===== */
+    .panel { display: grid; gap: 14px; }
+    .eyebrow { font-size: 11px; font-weight: 800; color: var(--amber); letter-spacing: .04em; }
+    .panel-title { margin: 2px 0 0; font-size: 17px; font-weight: 800; line-height: 1.35; }
+    .panel-sub { margin: 4px 0 0; font-size: 12.5px; color: var(--text-2); line-height: 1.65; }
+    .sub-title { margin: 6px 0 0; font-size: 14px; font-weight: 800; }
+    .mini-label { display: block; font-size: 11px; font-weight: 800; color: var(--text-3); letter-spacing: .03em; }
+    .card {
+      display: grid; gap: 8px; padding: 14px;
+      background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r);
     }
+    .problem-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .problem {
+      display: grid; gap: 3px; align-content: start;
+      min-height: 60px; padding: 10px 12px; text-align: left;
+      border: 1px solid var(--line); border-radius: var(--r); background: var(--surface-2);
+      transition: border-color .15s, background-color .15s;
+    }
+    .problem:hover { border-color: rgb(255 255 255 / .22); }
+    .problem[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+    .problem-title { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; line-height: 1.35; }
+    .problem-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .3); }
+    .problem-sub { font-size: 11.5px; color: var(--text-3); line-height: 1.4; }
+    .quote-en { margin: 0; font-family: var(--font-en); font-size: 15px; font-weight: 600; line-height: 1.55; }
+    .quote-jp { margin: 0; font-size: 12.5px; color: var(--text-2); }
+    .note-text { margin: 0; font-size: 12px; color: var(--amber); }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+    .pill-amber { background: var(--amber-soft); color: var(--amber); }
+    .pill-mint { background: var(--mint-soft); color: var(--mint); }
+    .pill-blue { background: var(--accent-soft); color: var(--accent); }
 
-    .camera-btn {
-      background: none;
-      border: none;
-      color: #4dabf7;
-      font-size: 11px;
-      cursor: pointer;
-      text-decoration: underline;
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 42px; padding: 0 14px;
+      border: 1px solid var(--line); border-radius: 999px;
+      background: var(--surface-2); color: var(--text);
+      font-size: 13px; font-weight: 700;
+      transition: background-color .15s, border-color .15s;
+    }
+    .btn:hover { background: var(--surface-3); }
+    .btn svg { width: 16px; height: 16px; }
+    .btn-primary { background: var(--accent-strong); border-color: transparent; color: #fff; }
+    .btn-primary:hover { background: #1c7ed6; }
+    .btn-danger { background: transparent; color: var(--danger); }
+    .btn-danger:hover { background: rgb(255 135 135 / .1); }
+    .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .btn.is-speaking { background: var(--accent-strong); border-color: transparent; color: #fff; }
+    .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .field { display: grid; gap: 6px; }
+    .field-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 700; }
+    .field-row output { font-family: var(--font-en); color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .field-help { margin: 0; font-size: 12px; color: var(--text-3); line-height: 1.6; }
+    input[type="range"] { width: 100%; min-height: 30px; accent-color: var(--accent-strong); }
+    .input {
+      width: 100%; min-height: 42px; padding: 0 12px;
+      border: 1px solid var(--line); border-radius: 12px;
+      background: var(--surface-2); color: var(--text);
+    }
+    .seg-inline {
+      display: flex; gap: 3px; padding: 3px;
+      background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px;
+    }
+    .seg-inline button {
+      flex: 1; min-height: 36px; padding: 0 8px;
+      border: 0; border-radius: 999px; background: transparent;
+      color: var(--text-2); font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .seg-inline button[aria-pressed="true"] { background: var(--accent-strong); color: #fff; }
+    .app[data-source="room"] .camera-only { display: none; }
+    .app[data-source="camera"] .room-only { display: none; }
+    .kbd-box { padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px dashed var(--line); font-size: 12px; color: var(--text-3); line-height: 1.7; }
+    kbd { font-family: var(--font-en); font-size: 11px; padding: 1px 5px; border-radius: 5px; background: var(--surface-3); color: var(--text); }
+
+    .name-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .name-grid label { display: grid; gap: 4px; font-size: 11.5px; font-weight: 700; color: var(--text-3); }
+    .step-list { display: grid; gap: 8px; }
+    .step {
+      display: grid; gap: 4px; padding: 12px 14px; text-align: left;
+      border: 1px solid var(--line); border-radius: var(--r); background: var(--surface-2);
+    }
+    .step:hover { border-color: rgb(255 255 255 / .22); }
+    .step[aria-current="step"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+    .step > span { display: block; }
+    .step-tag { font-size: 11.5px; font-weight: 800; color: var(--accent); }
+    .step-en { font-family: var(--font-en); font-size: 15px; line-height: 1.55; font-weight: 500; }
+    .step-reply { font-family: var(--font-en); font-size: 13px; color: var(--mint); }
+    .step-jp { font-size: 12px; color: var(--text-2); }
+    .step-target { font-size: 11.5px; color: var(--amber); }
+    .inline-msg { font-size: 12.5px; font-weight: 700; color: var(--mint); min-height: 1.2em; margin: 0; }
+
+    .effect-head { display: flex; align-items: center; gap: 12px; }
+    .effect-swatch { width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .3); }
+    .effect-title { margin: 0; font-family: var(--font-en); font-size: 16px; font-weight: 800; line-height: 1.3; }
+    .effect-title small { display: block; font-family: var(--font); font-size: 12.5px; font-weight: 700; color: var(--text-2); }
+    .effect-text { margin: 0; font-size: 13.5px; line-height: 1.7; }
+    .effect-en { margin: 2px 0 0; font-family: var(--font-en); font-size: 14px; line-height: 1.55; }
+    .effect-note { margin: 0; font-size: 12.5px; color: var(--text-2); line-height: 1.7; }
+    .vocab { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .vocab span { padding: 3px 10px; border-radius: 999px; background: var(--surface-3); font-family: var(--font-en); font-size: 12px; }
+    .source-note { margin: 0; font-size: 11px; color: var(--text-3); line-height: 1.6; }
+
+    .cert-empty {
+      display: grid; gap: 12px; justify-items: center; text-align: center;
+      padding: 22px 14px; border: 1px dashed var(--line); border-radius: var(--r);
+      font-size: 13px; color: var(--text-2);
+    }
+    .cert-wrap { display: grid; gap: 10px; }
+    .cert-canvas { display: block; width: 100%; height: auto; border-radius: 12px; background: #fff; }
+    .history { display: grid; gap: 6px; }
+    .history-empty { margin: 0; font-size: 12.5px; color: var(--text-3); }
+    .history-item {
+      display: flex; align-items: center; gap: 10px;
+      width: 100%; padding: 10px 12px; text-align: left;
+      border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2);
+    }
+    .history-item:hover { border-color: rgb(255 255 255 / .22); }
+    .history-item .dot { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .25); }
+    .history-text { display: grid; min-width: 0; }
+    .history-title { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .history-sub { font-size: 11.5px; color: var(--text-3); }
+    .history-go { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+
+    /* ===== Wide layout: PC / tablet / landscape phone ===== */
+    @media (min-width: 900px), (orientation: landscape) and (min-width: 640px) and (max-height: 560px) {
+      .app {
+        grid-template-columns: minmax(0, 1fr) 420px;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+      }
+      .appbar { grid-column: 1 / -1; padding-inline: 18px; }
+      .stage { grid-column: 1; grid-row: 2; padding: 0 0 0 16px; }
+      .dock { grid-column: 1; grid-row: 3; padding: 4px 0 16px 16px; }
+      .sheet {
+        grid-column: 2; grid-row: 2 / 4;
+        margin: 0 16px 16px;
+        border: 1px solid var(--line); border-radius: var(--r-lg);
+        overflow: hidden;
+      }
+      .sheet-body { height: auto; flex: 1; min-height: 0; }
+      .sheet.is-collapsed .sheet-body { display: block; }
+      .sheet-toggle { display: none; }
+    }
+    @media (orientation: landscape) and (min-width: 640px) and (max-height: 560px) {
+      .app { grid-template-columns: minmax(0, 1fr) 340px; }
+      .appbar { padding-block: 6px; }
+      .brand-eyebrow { display: none; }
+      .swatch { min-height: 52px; }
+    }
+    @media (max-width: 360px) {
+      .brand-eyebrow { display: none; }
+      .seg-btn { padding: 0 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
     }
   </style>
 </head>
 <body>
+  <div class="app" id="app" data-source="room">
 
-  <!-- カメラビューファインダー & ARレイヤー -->
-  <div class="camera-wrapper">
-    <video id="camera-feed" playsinline autoplay muted></video>
-    <div id="room-fallback" class="room-fallback">
-      <p style="font-size: 24px; margin-bottom: 8px;">📷</p>
-      <p>カメラがオフまたは利用できません</p>
-      <p style="font-size: 12px; margin-top: 4px;">（教室の壁を映すにはカメラアクセスを許可してください）</p>
-    </div>
+    <!-- ===== App bar ===== -->
+    <header class="appbar">
+      <div class="brand">
+        <span class="brand-eyebrow">Lesson 7 · Some Secrets about Colors</span>
+        <h1 class="brand-title">AR Color Coordinator</h1>
+      </div>
+      <div class="seg" role="group" aria-label="映像の切り替え">
+        <button type="button" class="seg-btn" id="btn-src-room" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+          <span><span class="lbl-wide">サンプル</span>部屋</span>
+        </button>
+        <button type="button" class="seg-btn" id="btn-src-camera" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>カメラ</span>
+        </button>
+      </div>
+    </header>
 
-    <!-- AR半透明カラーフィルター -->
-    <div id="ar-overlay" class="ar-overlay"></div>
+    <!-- ===== Viewfinder ===== -->
+    <main class="stage">
+      <div class="viewport" id="viewport">
+        <svg class="room-svg" id="room-svg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-label="サンプル部屋のイラスト" role="img"></svg>
+        <video class="video" id="video" autoplay playsinline muted></video>
+        <div class="overlay-clip" id="overlay-clip"><canvas id="overlay-canvas" width="16" height="9"></canvas></div>
 
-    <!-- 生徒用プレゼンテーションHUD（セリフガイド） -->
-    <div class="hud-overlay">
-      <div class="hud-header">
-        <span id="hud-role" class="hud-title">Study & Concentration</span>
-        <span id="hud-color-name" class="hud-badge">Blue Palette</span>
+        <div class="split-line" id="split-line">
+          <button type="button" class="split-knob vf-ui" id="split-knob" aria-label="Before / After の境目（左右の矢印キーでも動かせます）">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 3 12 9 18"/><polyline points="15 6 21 12 15 18"/></svg>
+          </button>
+        </div>
+        <span class="split-tag left" id="tag-after">After（提案カラー）</span>
+        <span class="split-tag right" id="tag-before">Before（元の壁）</span>
+        <span class="peek-badge" id="peek-badge" hidden>Before（元の壁）を表示中</span>
+        <span class="tap-marker" id="tap-marker"></span>
+
+        <div class="vf-top">
+          <div class="vf-group vf-ui" id="vf-room">
+            <button type="button" class="vf-chip" id="btn-room-cycle" title="サンプル部屋を切り替え">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+              <span id="room-chip-label">勉強部屋</span>
+            </button>
+          </div>
+          <div class="vf-group vf-ui" id="vf-cam" hidden>
+            <button type="button" class="vf-chip" id="btn-flip" title="前後のカメラを切り替え">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              <span class="lbl-wide">前後切替</span>
+            </button>
+            <button type="button" class="vf-chip" id="btn-mask-cycle" title="塗る範囲を切り替え">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></svg>
+              <span id="mask-chip-label">範囲: 画面全体</span>
+            </button>
+          </div>
+          <div class="vf-group vf-ui">
+            <button type="button" class="vf-chip vf-tool" id="btn-compare" aria-pressed="false" title="Before / After を左右で比較（C）">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+              <span class="lbl-wide">比較</span>
+            </button>
+            <button type="button" class="vf-chip vf-tool" id="btn-peek" aria-pressed="false" title="押している間だけ元の壁を表示（B）" aria-label="押している間だけ元の壁（Before）を表示">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span class="lbl-wide">Before</span>
+            </button>
+            <button type="button" class="vf-chip vf-tool" id="btn-hud" aria-pressed="true" title="英語HUDの表示（H）">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><line x1="7" y1="10" x2="17" y2="10"/><line x1="7" y1="14" x2="13" y2="14"/></svg>
+              <span class="lbl-wide">HUD</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="vf-hint" id="vf-hint" hidden>カメラを壁に向けて<br>塗りたい壁をタップしてください</div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        <div class="flash" id="flash"></div>
+
+        <div class="hud vf-ui" id="hud">
+          <div class="hud-head">
+            <div class="hud-meta">
+              <span class="hud-dot" id="hud-dot"></span>
+              <span class="hud-color" id="hud-color">Deep Blue</span>
+              <span class="hud-step" id="hud-step">Step 1/3 · Opening</span>
+            </div>
+            <div class="hud-ctrl">
+              <button type="button" class="hud-btn" id="hud-prev" aria-label="前のセリフ（←）">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+              <button type="button" class="hud-btn" id="hud-next" aria-label="次のセリフ（→）">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+              <button type="button" class="hud-btn" id="hud-speak" aria-label="英語音声で確認（S）"></button>
+              <button type="button" class="hud-btn" id="hud-mode">カンペ</button>
+            </div>
+          </div>
+          <div id="hud-presenter">
+            <p class="hud-en" id="hud-en" lang="en"></p>
+            <p class="hud-reply" id="hud-reply" lang="en"></p>
+            <p class="hud-jp" id="hud-jp"></p>
+            <p class="hud-target" id="hud-target"></p>
+          </div>
+          <div class="hud-client" id="hud-client" hidden>
+            <p class="hud-client-name" id="hud-client-name" lang="en"></p>
+            <p class="hud-client-effect" id="hud-client-effect" lang="en"></p>
+            <p class="hud-client-jp" id="hud-client-jp"></p>
+          </div>
+        </div>
       </div>
-      <div id="hud-script" class="hud-script">
-        "Take a look at the wall through my screen. This deep blue makes you feel calm and helps you concentrate on your studies."
+    </main>
+
+    <!-- ===== Palette dock ===== -->
+    <section class="dock" aria-label="壁の色">
+      <div class="palette" id="palette" role="group" aria-label="壁の色を選ぶ（キー 1〜7）"></div>
+      <button type="button" class="shutter" id="btn-shutter" aria-label="スナップショット＆診断書を作成（P）" title="スナップショット＆診断書を作成（P）"></button>
+    </section>
+
+    <!-- ===== Sheet ===== -->
+    <aside class="sheet" id="sheet" aria-label="コーディネートの操作パネル">
+      <div class="tabbar">
+        <div class="tabs" role="tablist" aria-label="パネル">
+          <button type="button" class="tab" role="tab" id="tab-consult" data-tab="consult" aria-controls="panel-consult">お悩み</button>
+          <button type="button" class="tab" role="tab" id="tab-adjust" data-tab="adjust" aria-controls="panel-adjust">調整</button>
+          <button type="button" class="tab" role="tab" id="tab-script" data-tab="script" aria-controls="panel-script">台本</button>
+          <button type="button" class="tab" role="tab" id="tab-effect" data-tab="effect" aria-controls="panel-effect">解説</button>
+          <button type="button" class="tab" role="tab" id="tab-cert" data-tab="cert" aria-controls="panel-cert">診断書<span class="dot"></span></button>
+        </div>
+        <button type="button" class="sheet-toggle" id="btn-sheet-toggle" aria-controls="sheet-body" aria-expanded="true" aria-label="パネルを閉じる">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
       </div>
-      <div id="hud-grammar" class="hud-target-grammar">
-        Target: make + O + 原形動詞 / calm
+
+      <div class="sheet-body" id="sheet-body">
+
+        <!-- お悩み -->
+        <section class="panel" id="panel-consult" role="tabpanel" aria-labelledby="tab-consult">
+          <div>
+            <span class="eyebrow">CLIENT CONSULTATION</span>
+            <h2 class="panel-title">お悩み解決モード</h2>
+            <p class="panel-sub">クライアント役の悩みを選ぶと、おすすめの壁色・サンプル部屋・英語台本がまとめて切り替わります。</p>
+          </div>
+          <div class="problem-grid" id="problem-grid" role="group" aria-label="クライアントのお悩み"></div>
+          <div class="card">
+            <span class="mini-label">CLIENT SAYS</span>
+            <p class="quote-en" id="quote-en" lang="en"></p>
+            <p class="quote-jp" id="quote-jp"></p>
+            <div class="pill-row">
+              <span class="pill pill-amber" id="rec-color"></span>
+              <span class="pill pill-mint" id="rec-part"></span>
+            </div>
+            <p class="note-text" id="consult-note" hidden></p>
+            <div class="btn-row">
+              <button type="button" class="btn" id="btn-speak-client">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                客のセリフを聞く
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 調整 -->
+        <section class="panel" id="panel-adjust" role="tabpanel" aria-labelledby="tab-adjust" hidden>
+          <div>
+            <span class="eyebrow">VIEW SETTINGS</span>
+            <h2 class="panel-title">見え方の調整</h2>
+          </div>
+          <div class="field room-only">
+            <span class="field-row">サンプル部屋</span>
+            <div class="seg-inline" id="room-seg" role="group" aria-label="サンプル部屋"></div>
+            <p class="field-help">サンプル部屋では、家具や床を除いた「壁だけ」が塗られます。</p>
+          </div>
+          <div class="field camera-only">
+            <span class="field-row">塗る範囲（カメラ）</span>
+            <div class="seg-inline" id="mask-seg" role="group" aria-label="塗る範囲"></div>
+            <p class="field-help" id="mask-help"></p>
+          </div>
+          <div class="field camera-only" id="tol-field">
+            <div class="field-row"><label for="rng-tol">壁として判定する広さ</label><output id="out-tol" for="rng-tol">45</output></div>
+            <input type="range" id="rng-tol" min="0" max="100" step="1">
+            <div class="btn-row"><button type="button" class="btn" id="btn-repick">壁を選び直す</button></div>
+          </div>
+          <div class="field">
+            <div class="field-row"><label for="rng-opacity">塗りの濃さ</label><output id="out-opacity" for="rng-opacity">75%</output></div>
+            <input type="range" id="rng-opacity" min="0" max="95" step="1">
+          </div>
+          <div class="field">
+            <div class="field-row"><label for="rng-split">Before / After 比較</label><output id="out-split" for="rng-split">After のみ</output></div>
+            <input type="range" id="rng-split" min="0" max="100" step="1">
+            <p class="field-help">左が提案カラー（After）、右が元の壁（Before）。画面の白い線のつまみをドラッグしても動かせます。</p>
+          </div>
+          <div class="field">
+            <label class="field-row" for="sel-blend">ブレンド方式</label>
+            <select class="input" id="sel-blend">
+              <option value="auto">自動（おすすめ）</option>
+              <option value="multiply">自然な塗装風（Multiply）</option>
+              <option value="color">色味だけ反映（Color）</option>
+              <option value="soft-light">やわらかい光（Soft Light）</option>
+              <option value="screen">明るく重ねる（Screen）</option>
+            </select>
+            <p class="field-help" id="blend-help"></p>
+          </div>
+          <div class="kbd-box">
+            PC のキー操作：<kbd>1</kbd>〜<kbd>7</kbd> 色 ／ <kbd>←</kbd><kbd>→</kbd> 台本 ／ <kbd>H</kbd> HUD ／ <kbd>C</kbd> 比較 ／ <kbd>B</kbd> 押している間 Before ／ <kbd>S</kbd> 読み上げ ／ <kbd>P</kbd> 撮影
+          </div>
+        </section>
+
+        <!-- 台本 -->
+        <section class="panel" id="panel-script" role="tabpanel" aria-labelledby="tab-script" hidden>
+          <div>
+            <span class="eyebrow">PRESENTATION SCRIPT</span>
+            <h2 class="panel-title">プレゼン用英語スクリプト</h2>
+            <p class="panel-sub">カードをタップすると、画面の HUD がそのセリフに切り替わります。</p>
+          </div>
+          <div class="name-grid">
+            <label>コーディネーター（あなた）<input class="input" type="text" id="in-coord" placeholder="例: Kenta" autocomplete="off"></label>
+            <label>クライアント（相手役）<input class="input" type="text" id="in-client" placeholder="例: Sakura" autocomplete="off"></label>
+          </div>
+          <div class="btn-row" role="group" aria-label="表示オプション">
+            <button type="button" class="btn" id="tgl-slash" aria-pressed="false">スラッシュ区切り</button>
+            <button type="button" class="btn" id="tgl-jp" aria-pressed="true">日本語訳</button>
+            <button type="button" class="btn" id="tgl-grammar" aria-pressed="true">文法ハイライト</button>
+          </div>
+          <div class="step-list" id="step-list"></div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btn-speak-all"></button>
+            <button type="button" class="btn" id="btn-speak-step"></button>
+            <select class="input" id="sel-rate" aria-label="読み上げの速さ" style="width:auto">
+              <option value="0.75">ゆっくり</option>
+              <option value="0.9">ややゆっくり</option>
+              <option value="1">ふつう</option>
+            </select>
+            <button type="button" class="btn" id="btn-copy">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              台本をコピー
+            </button>
+          </div>
+          <p class="inline-msg" id="script-msg" role="status" aria-live="polite"></p>
+        </section>
+
+        <!-- 解説 -->
+        <section class="panel" id="panel-effect" role="tabpanel" aria-labelledby="tab-effect" hidden>
+          <div>
+            <span class="eyebrow">TEXTBOOK REFERENCE</span>
+            <h2 class="panel-title">Lesson 7 心理・視覚効果カード</h2>
+          </div>
+          <div class="card" id="effect-card"></div>
+          <p class="source-note">出典：高等学校 英語コミュニケーションⅡ「Lesson 7: Some Secrets about Colors」（Part 1–4, Action, 補充教材）の語彙・表現・文法事項に基づき作成</p>
+        </section>
+
+        <!-- 診断書 -->
+        <section class="panel" id="panel-cert" role="tabpanel" aria-labelledby="tab-cert" hidden>
+          <div>
+            <span class="eyebrow">SNAPSHOT &amp; COLOR DIAGNOSIS</span>
+            <h2 class="panel-title">カラーコーディネート診断書</h2>
+          </div>
+          <div class="cert-empty" id="cert-empty">
+            <span>まだ診断書がありません。<br>画面下の白い丸ボタンで、今の画面から作成できます。</span>
+            <button type="button" class="btn btn-primary" id="btn-capture-2">今の画面で診断書を作成</button>
+          </div>
+          <div class="cert-wrap" id="cert-wrap" hidden>
+            <canvas class="cert-canvas" id="cert-canvas" width="960" height="640" aria-label="カラーコーディネート診断書のプレビュー" role="img"></canvas>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" id="btn-png">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                PNGで保存
+              </button>
+              <button type="button" class="btn" id="btn-share" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                共有
+              </button>
+            </div>
+          </div>
+          <h3 class="sub-title">ペアワーク記録（タップで設定を再現）</h3>
+          <div class="history" id="history"></div>
+          <div class="btn-row"><button type="button" class="btn btn-danger" id="btn-reset-history">記録をリセット</button></div>
+        </section>
       </div>
-    </div>
+    </aside>
   </div>
 
-  <!-- 下部操作パネル -->
-  <div class="control-panel">
-    <!-- お悩みシチュエーション切り替え -->
-    <div class="scenario-tabs">
-      <button class="tab-btn active" onclick="selectScenario('study')">集中したい（勉強部屋）</button>
-      <button class="tab-btn" onclick="selectScenario('spacious')">広く見せたい（狭い部屋）</button>
-      <button class="tab-btn" onclick="selectScenario('relax')">リラックスしたい（寝室）</button>
-      <button class="tab-btn" onclick="selectScenario('dining')">食欲・元気を出したい</button>
-    </div>
-
-    <!-- カラーパレットボタン -->
-    <div class="palette-container">
-      <div id="btn-blue" class="color-swatch swatch-blue active" onclick="applyColor('blue')">Blue</div>
-      <div id="btn-white" class="color-swatch swatch-white" onclick="applyColor('white')">White</div>
-      <div id="btn-brown" class="color-swatch swatch-brown" onclick="applyColor('brown')">Brown</div>
-      <div id="btn-green" class="color-swatch swatch-green" onclick="applyColor('green')">Green</div>
-      <div id="btn-red" class="color-swatch swatch-red" onclick="applyColor('red')">Red</div>
-    </div>
-
-    <div class="bottom-bar">
-      <span>Lesson 7 Performance Test Tool</span>
-      <button class="camera-btn" onclick="toggleCamera()">カメラ切替 / 再接続</button>
-    </div>
-  </div>
+  <textarea id="copy-buffer" class="sr-only" aria-hidden="true" tabindex="-1" readonly></textarea>
+  <noscript><p style="padding:16px">このアプリを使うには JavaScript を有効にしてください。</p></noscript>
 
   <script>
-    // Lesson 7に基づいたカラーデータベース
-    const colorData = {
-      blue: {
-        rgba: "rgba(24, 100, 171, 0.65)",
-        role: "Study & Concentration",
-        colorName: "Deep Blue",
-        script: "Take a look at the wall. This deep blue makes you feel calm and helps you concentrate on your studies.",
-        grammar: "Target: make + O + 原形動詞 (feel calm) / concentrate on"
+  (function () {
+    'use strict';
+
+    /* =========================================================
+       1. Lesson 7 データ
+       ========================================================= */
+    const WALL_ORIGINAL = '#e4e2dc';
+
+    const COLORS = [
+      {
+        id: 'blue', short: 'Blue', hex: '#2d66ae', light: false,
+        nameEn: 'Deep Blue', nameJp: '集中ブルー', effectEn: 'calm & concentrate',
+        partTag: 'Part 4 · 集中・鎮静',
+        effectTitleJp: '集中力アップ・鎮静効果',
+        mechanismJp: '青い壁は心を落ち着かせる（feel calm）効果があり、勉強や作業に集中したい部屋（study room）に最適です。',
+        textbookFact: 'When you need to concentrate on your studies, choose blue. It makes you feel calm. (Part 4)',
+        note: '補足リーディングでは「クールカラー（青系）は人を落ち着かせるが、長時間経つと色への慣れが起きるため、廊下や勉強の切り替えにも効果的」と紹介されています。',
+        vocab: ['concentrate on ...', 'feel calm', 'comfortable atmosphere', 'peaceful'],
+        grammarTag: '関係副詞 where の非制限用法',
+        grammarExample: 'Choose a different color for your room, where you usually spend most of your time.',
+        target: 'make + O + 動詞の原形（feel calm）／ 関係副詞 where（非制限用法）',
+        scriptEn: 'As you can see, this blue makes you feel calm and helps you concentrate on your studies in your room, where you spend most of your time.',
+        scriptSlash: 'As you can see, / this blue makes you feel calm / and helps you concentrate on your studies / in your room, / where you spend most of your time.',
+        scriptJp: 'ご覧の通り、この青はあなたを落ち着いた気分にさせ、ほとんどの時間を過ごす部屋での勉強に集中するのを助けてくれます。',
+        highlights: ['feel calm', 'concentrate on your studies', 'where you spend most of your time'],
+        reply: 'I would choose blue because I want to concentrate on my studies.'
       },
-      white: {
-        rgba: "rgba(255, 255, 255, 0.50)",
-        role: "Spaciousness & Cleanliness",
-        colorName: "Pure White",
-        script: "Because of the fact that white objects look larger, a white wall will make your room feel much more spacious.",
-        grammar: "Target: the fact that... / look + 形容詞 (look larger)"
+      {
+        id: 'white', short: 'White', hex: '#f4f6f9', light: true,
+        nameEn: 'Clean White', nameJp: '空間拡張ホワイト', effectEn: 'spacious, refreshed & clean',
+        partTag: 'Part 2 & 4 · 膨張・清潔',
+        effectTitleJp: '膨張色による空間拡張・清潔感',
+        mechanismJp: '白い物は実際の大きさよりも大きく見えるという視覚効果（同格の that）により、部屋を広く（spacious）、さわやかで清潔な印象にします。',
+        textbookFact: 'White objects look larger than they really are. White makes your room look more spacious and helps you feel refreshed and clean. (Part 2 & 4)',
+        note: 'Part 2 の碁石の例では、白い碁石が膨張して大きく見えるため、実は黒い碁石より少し小さく作られています。',
+        vocab: ['the fact that ...', 'look larger', 'spacious', 'refreshed and clean'],
+        grammarTag: '同格を表す接続詞 that',
+        grammarExample: 'Because of the fact that white objects look larger than they really are, white makes a room look bigger.',
+        target: '同格の that（the fact that ~）／ make + O + 動詞の原形（look more spacious）',
+        scriptEn: 'Because of the fact that white objects look larger than they really are, this color makes your room look more spacious. It also helps you feel refreshed and clean.',
+        scriptSlash: 'Because of the fact / that white objects look larger / than they really are, / this color makes your room look more spacious. / It also helps you feel refreshed and clean.',
+        scriptJp: '白い物は実際よりも大きく見えるという事実があるので、この色はあなたの部屋をより広く見せてくれます。さわやかで清潔な気分にもなれますよ。',
+        highlights: ['the fact that white objects look larger', 'look more spacious', 'feel refreshed and clean'],
+        reply: 'I would choose white because my room is small and I want it to look more spacious.'
       },
-      brown: {
-        rgba: "rgba(109, 76, 65, 0.68)",
-        role: "Relaxation & Healing",
-        colorName: "Natural Brown",
-        script: "Brown brings a warm, natural atmosphere. It makes you feel relaxed after a long school day.",
-        grammar: "Target: make + O + 形容詞 (feel relaxed) / remind of nature"
+      {
+        id: 'brown', short: 'Brown', hex: '#8a6a4f', light: false,
+        nameEn: 'Natural Brown', nameJp: '癒やしブラウン', effectEn: 'relaxed & healing power',
+        partTag: 'Part 4 · 癒やし・安心',
+        effectTitleJp: '大地の癒やし・リラックス効果',
+        mechanismJp: '土や木の色である茶色には「癒やす力（healing power）」があると信じられており、リビングや寝室でくつろぎたい時に最適です。',
+        textbookFact: 'If you want to feel relaxed, choose brown, the color of soil. It is believed to have a healing power. (Part 4)',
+        note: 'Action の対話例でも "I would choose brown because I want to feel relaxed." が代表的な応答例として挙げられています。',
+        vocab: ['feel relaxed', 'color of soil', 'healing power', 'gentle'],
+        grammarTag: 'be believed to ... / 同格の名詞句',
+        grammarExample: 'Choose brown, the color of soil. It is believed to have a healing power.',
+        target: 'be believed to ~ ／ 同格の名詞句（brown, the color of soil）',
+        scriptEn: 'If you want to feel relaxed after school, choose brown. Brown, the color of soil, is believed to have a healing power.',
+        scriptSlash: 'If you want to feel relaxed / after school, / choose brown. / Brown, the color of soil, / is believed to have a healing power.',
+        scriptJp: '放課後にくつろいだ気分になりたいなら、茶色を選びましょう。土の色である茶色には、癒やしの力があると信じられています。',
+        highlights: ['feel relaxed', 'the color of soil', 'is believed to have a healing power'],
+        reply: 'I would choose brown because I want to feel relaxed after club activities.'
       },
-      green: {
-        rgba: "rgba(43, 138, 62, 0.65)",
-        role: "Peace & Eye Rest",
-        colorName: "Calm Green",
-        script: "Green is a soothing color which reminds us of nature and relieves tiredness from your eyes.",
-        grammar: "Target: 関係代名詞 which / remind ... of ~"
+      {
+        id: 'green', short: 'Green', hex: '#3c7d57', light: false,
+        nameEn: 'Fresh Green', nameJp: '自然グリーン', effectEn: 'nature, restful & calming',
+        partTag: 'Part 3 & Action · 自然・安らぎ',
+        effectTitleJp: '自然連想・鎮静・安らぎ効果',
+        mechanismJp: '緑色は人々に「自然（nature）」を連想させ、安らぎ（restful）や鎮静効果（calming effect）をもたらします。',
+        textbookFact: 'Green reminds people of nature. It has a calming effect and creates a restful atmosphere. (Part 3 & Action)',
+        note: 'Part 3 では環境意識の高い企業ロゴに、Part 1 では白との対比で非常口マークに、Part 2 ではオクラの鮮度引き立てに使われます。',
+        vocab: ['remind ... of nature', 'calming effect', 'restful', 'peaceful'],
+        grammarTag: '前置詞＋関係代名詞（of which）',
+        grammarExample: 'Green is a natural color of which many people have a peaceful and healthy image.',
+        target: '前置詞＋関係代名詞（of which）／ remind A of B',
+        scriptEn: 'Green is a wall color of which people have a peaceful image, because it reminds us of nature and has a restful, calming effect.',
+        scriptSlash: 'Green is a wall color / of which people have a peaceful image, / because it reminds us of nature / and has a restful, calming effect.',
+        scriptJp: '緑色は人々が穏やかなイメージを抱く壁の色です。なぜなら、自然を連想させ、安らぎや鎮静効果をもたらすからです。',
+        highlights: ['of which people have a peaceful image', 'reminds us of nature', 'calming effect'],
+        reply: 'I would choose green because it reminds me of nature and makes me feel peaceful.'
       },
-      red: {
-        rgba: "rgba(201, 42, 42, 0.62)",
-        role: "Energy & Warmth",
-        colorName: "Warm Red",
-        script: "Red is a warm color that makes people feel excited and energetic. It also stimulates your appetite.",
-        grammar: "Target: 関係代名詞 that / make + O + 形容詞 (feel excited)"
+      {
+        id: 'orange', short: 'Orange', hex: '#e38e29', light: false,
+        nameEn: 'Warm Orange', nameJp: '活力オレンジ', effectEn: 'energetic & creative',
+        partTag: 'Part 1 & Action · 創造性・活力',
+        effectTitleJp: '創造性・活力・注意喚起',
+        mechanismJp: '暖かく鮮やかな色は人の注意を引き（catch people’s attention）、創造性（creativity）や元気（energetic）を与えます。',
+        textbookFact: 'Orange is associated with creativity and makes us feel energetic. Warm colors catch people’s attention immediately. (Part 1 & Action)',
+        note: 'Action のラジオ番組リスニングでは、オレンジは「創造性と結びつき、運動部屋やアクティブな空間に適している」と解説されています。',
+        vocab: ['associated with creativity', 'energetic', 'cheerful', 'catch attention'],
+        grammarTag: '関係代名詞 whose / be associated with',
+        grammarExample: 'Warm colors help people notice signs whose messages should be understood immediately.',
+        target: '関係代名詞 whose ／ be associated with ~',
+        scriptEn: 'I recommend warm orange, a color whose bright tone is associated with creativity. It makes you feel cheerful and energetic every morning.',
+        scriptSlash: 'I recommend warm orange, / a color whose bright tone / is associated with creativity. / It makes you feel cheerful and energetic / every morning.',
+        scriptJp: '明るい色調が創造性と結びついている、暖かいオレンジをおすすめします。毎朝、明るく元気な気分にさせてくれます。',
+        highlights: ['whose bright tone', 'associated with creativity', 'cheerful and energetic'],
+        reply: 'I would choose orange because it makes me feel energetic and creative.'
+      },
+      {
+        id: 'red', short: 'Red', hex: '#c93b3b', light: false,
+        nameEn: 'Vivid Red', nameJp: '刺激レッド', effectEn: 'excited, powerful & hungry',
+        partTag: 'Part 1 & 3 · 興奮・活力',
+        effectTitleJp: '高揚感・食欲増進・視認性',
+        mechanismJp: '赤は人の注意を瞬時に引きつけ、興奮・活力（excited）や食欲（hungry）を高める強い心理的インパクトを持ちます。',
+        textbookFact: 'Food companies often use red in their logos. It makes customers excited and hungry. Vivid colors catch people’s attention. (Part 1 & 3)',
+        note: '警告標識や食品ロゴに多用されます。自室の壁全面に使う場合は、アクセントウォールにしたり濃さを 30〜40% に下げたりするのがプロ流です。',
+        vocab: ['excited and hungry', 'powerful', 'vivid', 'pay attention to'],
+        grammarTag: '関係代名詞（所有格）whose',
+        grammarExample: 'Red is a vivid color whose strong impact makes customers feel excited and active.',
+        target: '関係代名詞 whose ／ make + O + 動詞の原形（feel excited）',
+        scriptEn: 'Red is a vivid color whose strong energy makes people feel excited and powerful. It can also stimulate your appetite in a dining space.',
+        scriptSlash: 'Red is a vivid color / whose strong energy / makes people feel excited and powerful. / It can also stimulate your appetite / in a dining space.',
+        scriptJp: '赤は、その強いエネルギーで人々をワクワクさせ、力強い気分にさせる鮮やかな色です。ダイニングでは食欲も刺激してくれます。',
+        highlights: ['whose strong energy', 'feel excited and powerful', 'stimulate your appetite'],
+        reply: 'I like red as an accent because it makes me feel powerful and confident.'
+      },
+      {
+        id: 'original', short: 'Original', hex: WALL_ORIGINAL, light: true,
+        nameEn: 'Original Wall', nameJp: '元の壁', effectEn: 'before painting',
+        partTag: '比較用 · 元の状態',
+        effectTitleJp: '比較用のニュートラルな壁（OFF）',
+        mechanismJp: '色を塗る前のベース状態です。ほかの色を選んで、部屋の雰囲気がどう変わるか比べてみましょう。',
+        textbookFact: 'Now that you know some secrets of colors, you can use this knowledge to enhance the quality of your life. (Part 4)',
+        note: '「比較」ボタンや Before / After スライダーを使うと、1 つの画面で元の壁と提案色を並べて見せられます。',
+        vocab: ['enhance the quality', 'knowledge', 'atmosphere'],
+        grammarTag: 'now that ...（今はもう…なので）',
+        grammarExample: 'Now that you know some secrets of colors, let’s choose the best color for your purpose.',
+        target: 'now that ~ ／ to 不定詞（目的）',
+        scriptEn: 'Right now, this is the original wall without any special color effect. Let’s try a new color to enhance the quality of your life!',
+        scriptSlash: 'Right now, / this is the original wall / without any special color effect. / Let’s try a new color / to enhance the quality of your life!',
+        scriptJp: '今はまだ特別な色の効果がない、元の壁です。生活の質を高めるために、新しい色を試してみましょう！',
+        highlights: ['original wall', 'enhance the quality of your life'],
+        reply: 'Yes, please show me some colors!'
       }
+    ];
+
+    const PROBLEMS = [
+      {
+        id: 'study', titleJp: '勉強に集中したい', subJp: 'テスト前・自習に',
+        clientQuoteEn: '“I want to concentrate on my studies in my room, where I spend most of my evening.”',
+        clientQuoteJp: '「夜のほとんどを過ごす自分の部屋で、勉強にしっかり集中したいんです。」',
+        recommendedColorId: 'blue', recommendedRoom: 'study', partNote: 'Lesson 7 Part 4'
+      },
+      {
+        id: 'spacious', titleJp: '部屋が狭くて圧迫感がある', subJp: '広くスッキリ見せたい',
+        clientQuoteEn: '“My room feels a little small and dark. Can a color make it look more spacious?”',
+        clientQuoteJp: '「部屋が少し狭くて暗い感じがします。色で部屋を広く見せることはできますか？」',
+        recommendedColorId: 'white', recommendedRoom: 'bedroom', partNote: 'Lesson 7 Part 2 & 4'
+      },
+      {
+        id: 'relax', titleJp: '部活後にリラックスしたい', subJp: '疲れを癒やす空間に',
+        clientQuoteEn: '“I’m always tired after club activities. I want a warm, healing atmosphere to relax.”',
+        clientQuoteJp: '「部活の後はいつも疲れています。ゆっくりくつろげる癒やしの雰囲気にしたいです。」',
+        recommendedColorId: 'brown', recommendedRoom: 'living', partNote: 'Lesson 7 Part 4'
+      },
+      {
+        id: 'nature', titleJp: '自然の中で安らぎたい', subJp: '穏やかで目に優しい部屋',
+        clientQuoteEn: '“I love nature and want a peaceful, restful room where I can feel safe and calm.”',
+        clientQuoteJp: '「自然が好きなので、安心して穏やかに過ごせる、安らぎのある部屋にしたいです。」',
+        recommendedColorId: 'green', recommendedRoom: 'living', partNote: 'Lesson 7 Part 3 & Action'
+      },
+      {
+        id: 'creative', titleJp: '創作意欲・活力を高めたい', subJp: '元気で明るい雰囲気',
+        clientQuoteEn: '“I want to feel energetic and cheerful, and get creative ideas in my room!”',
+        clientQuoteJp: '「毎日元気で明るい気分になって、クリエイティブなアイデアが浮かぶ部屋にしたいです！」',
+        recommendedColorId: 'orange', recommendedRoom: 'bedroom', partNote: 'Lesson 7 Part 1 & Action'
+      },
+      {
+        id: 'active', titleJp: '活力や食欲を引き出したい', subJp: 'パワフルなアクセント',
+        clientQuoteEn: '“I want a bold, powerful color that makes me feel excited and active.”',
+        clientQuoteJp: '「ワクワクして活動的な気分になれる、力強くてインパクトのある色がいいです。」',
+        recommendedColorId: 'red', recommendedRoom: 'living', partNote: 'Lesson 7 Part 1 & 3'
+      }
+    ];
+
+    const ROOM_PRESETS = [
+      { id: 'study', label: '勉強部屋' },
+      { id: 'living', label: 'リビング' },
+      { id: 'bedroom', label: 'マイルーム' }
+    ];
+
+    const MASK_MODES = [
+      { id: 'full', label: '画面全体', help: '画面全体に色を重ねます。壁いっぱいに近づいて映すと自然に見えます。' },
+      { id: 'upper', label: '上の壁', help: '画面の上側（床や机を除いたあたり）だけを塗ります。' },
+      { id: 'tap', label: 'タップした壁', help: '画面の壁をタップすると、似た色でつながっている部分だけを塗ります。はみ出すときは下の「判定の広さ」を小さく、塗り残しが多いときは大きくしてください。' }
+    ];
+
+    const BLENDS = ['auto', 'multiply', 'color', 'soft-light', 'screen'];
+    const BLEND_LABEL = { multiply: 'Multiply', color: 'Color', 'soft-light': 'Soft Light', screen: 'Screen' };
+    const BLEND_HELP = {
+      auto: '色に合わせて自動で切り替えます。濃い色は Multiply（陰影を残して塗る）、白は Screen（明るく塗る）。',
+      multiply: '壁の陰影を残したまま、ペンキを塗ったように色を重ねます。白っぽい壁でいちばん自然です。',
+      color: '明るさはそのままで、色味（色相・彩度）だけを置き換えます。',
+      'soft-light': 'やわらかい光を当てたように、ほんのり色づけます。',
+      screen: '明るく重ねます。白や明るい色のシミュレーション向きです。'
     };
 
-    let currentStream = null;
-    let useBackCamera = true;
+    const TABS = ['consult', 'adjust', 'script', 'effect', 'cert'];
 
-    // カメラ起動処理
-    async function initCamera() {
-      const video = document.getElementById('camera-feed');
-      const fallback = document.getElementById('room-fallback');
-
-      if (currentStream) {
-        currentStream.getTracks().forEach(track => track.stop());
-      }
-
-      const constraints = {
-        video: {
-          facingMode: useBackCamera ? { ideal: "environment" } : "user",
-          width: { ideal: 1280 },
-          height: { ideal: 720 }
-        },
-        audio: false
-      };
-
-      try {
-        currentStream = await navigator.mediaDevices.getUserMedia(constraints);
-        video.srcObject = currentStream;
-        video.style.display = 'block';
-        fallback.style.display = 'none';
-      } catch (err) {
-        console.warn("Camera could not be accessed:", err);
-        video.style.display = 'none';
-        fallback.style.display = 'flex';
-      }
-    }
-
-    // カメラ切り替え
-    function toggleCamera() {
-      useBackCamera = !useBackCamera;
-      initCamera();
-    }
-
-    // 色適用処理
-    function applyColor(key) {
-      const data = colorData[key];
-      if (!data) return;
-
-      // 1. ARオーバーレイの色を変更
-      const overlay = document.getElementById('ar-overlay');
-      overlay.style.backgroundColor = data.rgba;
-
-      // 2. HUD表示（英語セリフ・文法）を更新
-      document.getElementById('hud-role').textContent = data.role;
-      document.getElementById('hud-color-name').textContent = data.colorName;
-      document.getElementById('hud-script').textContent = `"${data.script}"`;
-      document.getElementById('hud-grammar').textContent = data.grammar;
-
-      // 3. ボタンのアクティブ状態を更新
-      document.querySelectorAll('.color-swatch').forEach(el => el.classList.remove('active'));
-      const activeBtn = document.getElementById(`btn-${key}`);
-      if (activeBtn) activeBtn.classList.add('active');
-    }
-
-    // お悩みシチュエーション切り替え
-    function selectScenario(scenario) {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      event.target.classList.add('active');
-
-      switch(scenario) {
-        case 'study':
-          applyColor('blue');
-          break;
-        case 'spacious':
-          applyColor('white');
-          break;
-        case 'relax':
-          applyColor('brown');
-          break;
-        case 'dining':
-          applyColor('red');
-          break;
-      }
-    }
-
-    // 起動時の初期化
-    window.addEventListener('DOMContentLoaded', () => {
-      initCamera();
-      applyColor('blue');
+    /* =========================================================
+       2. 状態と保存（localStorage）
+       ========================================================= */
+    const DEFAULTS = {
+      roomPreset: 'study', colorId: 'blue', problemId: 'study',
+      opacity: 75, split: 100, blend: 'auto', maskMode: 'full', tolerance: 45,
+      hudVisible: true, hudMode: 'presenter', hudStep: 0,
+      showSlash: false, showJp: true, showGrammar: true,
+      coordinator: 'Kenta', client: 'Sakura', ttsRate: 0.9,
+      activeTab: 'consult', sheetCollapsed: false, history: []
+    };
+    const STORE_KEY = 'ar-color-coordinator:v2';
+    const state = Object.assign({}, DEFAULTS, {
+      history: [], source: 'room', facing: 'environment', mirror: false, peek: false
     });
+
+    function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+
+    function loadState() {
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { saved = null; }
+      if (!saved || typeof saved !== 'object') return;
+      Object.keys(DEFAULTS).forEach(function (k) {
+        const def = DEFAULTS[k];
+        const v = saved[k];
+        if (Array.isArray(def)) {
+          if (Array.isArray(v)) state[k] = v.filter(function (x) { return x && typeof x === 'object'; }).slice(0, 12);
+        } else if (typeof v === typeof def) {
+          state[k] = v;
+        }
+      });
+      if (!COLORS.some(function (c) { return c.id === state.colorId; })) state.colorId = DEFAULTS.colorId;
+      if (!PROBLEMS.some(function (p) { return p.id === state.problemId; })) state.problemId = DEFAULTS.problemId;
+      if (!ROOM_PRESETS.some(function (r) { return r.id === state.roomPreset; })) state.roomPreset = DEFAULTS.roomPreset;
+      if (!MASK_MODES.some(function (m) { return m.id === state.maskMode; })) state.maskMode = DEFAULTS.maskMode;
+      if (BLENDS.indexOf(state.blend) === -1) state.blend = DEFAULTS.blend;
+      if (TABS.indexOf(state.activeTab) === -1) state.activeTab = DEFAULTS.activeTab;
+      if (state.hudMode !== 'client') state.hudMode = 'presenter';
+      if ([0.75, 0.9, 1].indexOf(state.ttsRate) === -1) state.ttsRate = DEFAULTS.ttsRate;
+      state.opacity = clamp(Math.round(state.opacity) || 0, 0, 95);
+      state.split = clamp(Math.round(state.split) || 0, 0, 100);
+      state.tolerance = clamp(Math.round(state.tolerance) || 0, 0, 100);
+      state.hudStep = clamp(Math.round(state.hudStep) || 0, 0, 2);
+      // 撮影モードは毎回サンプル部屋から（カメラの許可はユーザー操作で）
+      if (state.maskMode === 'tap') state.maskMode = 'full';
+    }
+
+    let saveTimer = 0;
+    function save() {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () {
+        try {
+          const out = {};
+          Object.keys(DEFAULTS).forEach(function (k) { out[k] = state[k]; });
+          localStorage.setItem(STORE_KEY, JSON.stringify(out));
+        } catch (e) { /* 保存できない環境では何もしない */ }
+      }, 200);
+    }
+
+    function getColor(id) { return COLORS.find(function (c) { return c.id === id; }) || COLORS[0]; }
+    function getProblem(id) { return PROBLEMS.find(function (p) { return p.id === id; }) || PROBLEMS[0]; }
+    function currentColor() { return getColor(state.colorId); }
+    function currentProblem() { return getProblem(state.problemId); }
+    function coordName() { return (state.coordinator || '').trim() || 'Kenta'; }
+    function clientName() { return (state.client || '').trim() || 'Sakura'; }
+    function paintAlpha() { return state.colorId === 'original' ? 0 : state.opacity / 100; }
+    function visibleAlpha() { return state.peek ? 0 : paintAlpha(); }
+    function resolveBlend(color) {
+      if (state.blend !== 'auto') return state.blend;
+      return color.light ? 'screen' : 'multiply';
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, function (ch) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+      });
+    }
+
+    /* =========================================================
+       3. 色の計算（サンプル部屋の壁色をブレンドで求める）
+       ========================================================= */
+    function hexToRgb(hex) {
+      const h = hex.replace('#', '');
+      return [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255];
+    }
+    function hexToRgb255(hex) { return hexToRgb(hex).map(function (v) { return Math.round(v * 255); }); }
+    function rgbToHex(c) {
+      return '#' + c.map(function (v) {
+        return Math.round(clamp(v, 0, 1) * 255).toString(16).padStart(2, '0');
+      }).join('');
+    }
+    function lum(c) { return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; }
+    function clipColor(c) {
+      const l = lum(c), n = Math.min(c[0], c[1], c[2]), x = Math.max(c[0], c[1], c[2]);
+      let r = c.slice();
+      if (n < 0) r = r.map(function (v) { return l + (v - l) * l / (l - n); });
+      if (x > 1) r = r.map(function (v) { return l + (v - l) * (1 - l) / (x - l); });
+      return r;
+    }
+    function setLum(c, l) { const d = l - lum(c); return clipColor(c.map(function (v) { return v + d; })); }
+    function blendChannel(mode, o, p) {
+      if (mode === 'multiply') return o * p;
+      if (mode === 'screen') return 1 - (1 - o) * (1 - p);
+      if (mode === 'soft-light') {
+        if (p <= 0.5) return o - (1 - 2 * p) * o * (1 - o);
+        const d = o <= 0.25 ? ((16 * o - 12) * o + 4) * o : Math.sqrt(o);
+        return o + (2 * p - 1) * (d - o);
+      }
+      return p;
+    }
+    function blendHex(baseHex, paintHex, mode, alpha) {
+      const o = hexToRgb(baseHex), p = hexToRgb(paintHex);
+      const b = mode === 'color' ? setLum(p, lum(o)) : o.map(function (v, i) { return blendChannel(mode, v, p[i]); });
+      return rgbToHex(o.map(function (v, i) { return v * (1 - alpha) + b[i] * alpha; }));
+    }
+    function roomWallHex(alpha) {
+      const c = currentColor();
+      return blendHex(WALL_ORIGINAL, c.hex, resolveBlend(c), alpha);
+    }
+
+    /* =========================================================
+       4. サンプル部屋（1 つの図形データを SVG と Canvas の両方で描く）
+       ========================================================= */
+    const VB_W = 800, VB_H = 500;
+    const RC = {
+      ceiling: '#f0efe9', floor: '#d5c7b2', trim: '#ffffff',
+      wood: '#8c6b4f', woodDark: '#634a35', fabric: '#5c6670', fabricLight: '#89949f',
+      sky: '#dbe9f6', plant: '#3d7551', plantDark: '#285237', ink: '#1d1d1f', paper: '#ffffff',
+      edge: 'rgba(29,29,31,0.16)', shadow: 'rgba(29,29,31,0.14)',
+      lampGlow: 'rgba(255,224,150,0.38)', sun: 'rgba(255,250,228,0.42)'
+    };
+    function R(x, y, w, h, fill, o) { return Object.assign({ t: 'rect', x: x, y: y, w: w, h: h, fill: fill }, o); }
+    function P(pts, fill, o) { return Object.assign({ t: 'poly', pts: pts, fill: fill }, o); }
+    function C(cx, cy, r, fill, o) { return Object.assign({ t: 'circle', cx: cx, cy: cy, r: r, fill: fill }, o); }
+    function E(cx, cy, rx, ry, fill, o) { return Object.assign({ t: 'ellipse', cx: cx, cy: cy, rx: rx, ry: ry, fill: fill }, o); }
+    function L(x1, y1, x2, y2, stroke, sw, o) { return Object.assign({ t: 'line', x1: x1, y1: y1, x2: x2, y2: y2, stroke: stroke, sw: sw }, o); }
+    function PL(pts, stroke, sw, o) { return Object.assign({ t: 'pline', pts: pts, stroke: stroke, sw: sw }, o); }
+
+    // 壁（奥・左・右）— ここだけが塗られる
+    const WALLS = [
+      R(90, 48, 620, 317, null),
+      P([0, 0, 90, 48, 90, 365, 0, 500], null),
+      P([800, 0, 710, 48, 710, 365, 800, 500], null)
+    ];
+    const ROOM_BASE = [
+      P([0, 0, 800, 0, 710, 48, 90, 48], RC.ceiling),
+      P([0, 500, 800, 500, 710, 365, 90, 365], RC.floor),
+      L(66.7, 400, 733.3, 400, 'rgba(0,0,0,0.06)', 1.5),
+      L(36.7, 445, 763.3, 445, 'rgba(0,0,0,0.06)', 1.5)
+    ];
+    const ROOM_OVER = [
+      // 壁の陰影（塗った色にもかかる）
+      R(90, 48, 620, 317, { grad: { x1: 0, y1: 48, x2: 0, y2: 365, stops: [[0, 'rgba(0,0,0,0.10)'], [0.35, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0.05)']] } }),
+      P([0, 0, 90, 48, 90, 365, 0, 500], 'rgba(0,0,0,0.13)'),
+      P([800, 0, 710, 48, 710, 365, 800, 500], 'rgba(0,0,0,0.06)'),
+      L(90, 48, 90, 365, RC.edge, 1.5), L(710, 48, 710, 365, RC.edge, 1.5),
+      L(0, 0, 90, 48, RC.edge, 1.5), L(800, 0, 710, 48, RC.edge, 1.5), L(90, 48, 710, 48, RC.edge, 1.5),
+      // 幅木
+      R(90, 356, 620, 9, RC.trim), L(90, 356, 710, 356, 'rgba(0,0,0,0.08)', 1),
+      P([90, 356, 90, 365, 0, 500, 0, 486], RC.trim),
+      P([710, 356, 710, 365, 800, 500, 800, 486], RC.trim),
+      // 窓と差し込む光
+      P([128, 365, 262, 365, 338, 470, 140, 470], RC.sun),
+      R(100, 82, 176, 5, RC.woodDark, { rx: 2 }),
+      R(120, 92, 136, 180, RC.trim, { rx: 4, stroke: RC.shadow, sw: 2 }),
+      R(130, 102, 54, 76, RC.sky), R(192, 102, 54, 76, RC.sky),
+      R(130, 186, 54, 76, RC.sky), R(192, 186, 54, 76, RC.sky),
+      E(162, 128, 16, 6, 'rgba(255,255,255,0.75)'),
+      P([104, 86, 124, 86, 128, 290, 100, 290], RC.fabricLight),
+      P([252, 86, 272, 86, 276, 290, 248, 290], RC.fabricLight)
+    ];
+    const SCENES = {
+      study: [
+        R(470, 122, 215, 12, RC.wood, { rx: 2 }),
+        R(484, 78, 16, 44, '#3a6ea5'), R(502, 85, 14, 37, '#c0642b'),
+        R(518, 80, 18, 42, RC.plant), R(539, 88, 12, 34, RC.woodDark),
+        P([556, 122, 562, 90, 574, 92, 568, 122], '#d9c9a3'),
+        C(640, 96, 22, RC.paper, { stroke: RC.woodDark, sw: 3 }),
+        L(640, 96, 640, 83, RC.ink, 2.5, { cap: 'round' }),
+        L(640, 96, 651, 100, RC.ink, 2, { cap: 'round' }),
+        E(490, 408, 175, 9, 'rgba(0,0,0,0.10)'),
+        R(330, 295, 320, 18, RC.wood, { rx: 3 }),
+        R(348, 313, 18, 92, RC.woodDark), R(614, 313, 18, 92, RC.woodDark),
+        R(360, 285, 42, 10, RC.fabric, { rx: 4 }),
+        PL([381, 285, 372, 232, 406, 210], RC.fabric, 5, { cap: 'round', join: 'round' }),
+        P([396, 204, 428, 220, 414, 234, 390, 218], RC.fabric),
+        P([414, 234, 428, 220, 475, 295, 385, 295], RC.lampGlow),
+        P([462, 282, 548, 282, 558, 295, 452, 295], RC.paper, { stroke: RC.shadow, sw: 1.5 }),
+        L(505, 282, 505, 295, RC.shadow, 1.2),
+        R(565, 232, 66, 46, RC.fabric, { rx: 3 }), R(570, 237, 56, 36, RC.sky),
+        P([565, 278, 631, 278, 642, 295, 554, 295], RC.fabricLight),
+        R(455, 290, 76, 62, RC.fabric, { rx: 10 }),
+        R(448, 352, 90, 14, RC.fabricLight, { rx: 6 }),
+        R(488, 366, 10, 46, RC.fabric),
+        R(462, 410, 62, 8, RC.fabric, { rx: 4 })
+      ],
+      living: [
+        R(355, 92, 110, 84, RC.wood, { rx: 3, stroke: RC.shadow, sw: 2 }),
+        R(365, 102, 90, 64, RC.paper), C(410, 134, 20, RC.plant),
+        R(490, 106, 84, 70, RC.wood, { rx: 3, stroke: RC.shadow, sw: 2 }),
+        R(498, 114, 68, 54, RC.paper), P([512, 158, 532, 126, 554, 158], RC.wood),
+        E(440, 434, 235, 44, 'rgba(140,107,79,0.22)'),
+        E(440, 387, 185, 8, 'rgba(0,0,0,0.10)'),
+        R(275, 255, 330, 74, RC.fabric, { rx: 14 }),
+        R(260, 295, 360, 58, RC.fabricLight, { rx: 10 }),
+        R(295, 272, 52, 42, RC.trim, { rx: 8 }), R(530, 272, 52, 42, RC.trim, { rx: 8 }),
+        R(278, 353, 14, 32, RC.woodDark), R(588, 353, 14, 32, RC.woodDark),
+        E(440, 412, 125, 22, RC.wood),
+        R(385, 428, 12, 32, RC.woodDark), R(485, 428, 12, 32, RC.woodDark),
+        C(472, 405, 8, RC.paper),
+        E(676, 398, 32, 6, 'rgba(0,0,0,0.12)'),
+        P([650, 335, 702, 335, 692, 395, 660, 395], RC.wood),
+        E(676, 296, 22, 38, RC.plant), E(656, 312, 18, 26, RC.plantDark), E(696, 315, 18, 24, RC.plant)
+      ],
+      bedroom: [
+        R(320, 102, 135, 92, RC.wood, { rx: 4 }),
+        R(330, 112, 115, 72, RC.paper),
+        R(342, 122, 42, 28, '#dbe8fb'), R(394, 124, 38, 46, '#fde6d6'), R(348, 156, 30, 20, '#e3f3e6'),
+        C(642, 262, 48, 'rgba(255,224,150,0.22)'),
+        E(440, 442, 205, 36, 'rgba(92,102,112,0.20)'),
+        E(425, 393, 160, 9, 'rgba(0,0,0,0.10)'),
+        R(285, 232, 280, 85, RC.woodDark, { rx: 8 }),
+        R(285, 295, 280, 78, RC.paper, { rx: 8 }),
+        R(305, 255, 95, 36, RC.fabricLight, { rx: 10 }), R(435, 255, 95, 36, RC.fabricLight, { rx: 10 }),
+        R(285, 325, 280, 65, RC.fabric, { rx: 6 }),
+        R(595, 298, 95, 78, RC.wood, { rx: 6 }),
+        R(608, 312, 69, 24, RC.woodDark, { rx: 3 }), C(642, 324, 3, RC.wood),
+        P([622, 254, 662, 254, 672, 286, 612, 286], RC.paper),
+        R(638, 286, 8, 12, RC.fabric)
+      ]
+    };
+
+    // --- SVG 描画 ---
+    function shapeSvg(s, fillOverride, defs, cls) {
+      const fill = fillOverride || s.fill;
+      let fillAttr = 'none';
+      if (fill && typeof fill === 'object' && fill.grad) {
+        const g = fill.grad, id = 'rg' + defs.length;
+        defs.push('<linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="' + g.x1 + '" y1="' + g.y1 + '" x2="' + g.x2 + '" y2="' + g.y2 + '">' +
+          g.stops.map(function (st) { return '<stop offset="' + st[0] + '" stop-color="' + st[1] + '"/>'; }).join('') + '</linearGradient>');
+        fillAttr = 'url(#' + id + ')';
+      } else if (fill && s.t !== 'line' && s.t !== 'pline') {
+        fillAttr = fill;
+      }
+      let a = ' fill="' + fillAttr + '"';
+      if (s.stroke) {
+        a += ' stroke="' + s.stroke + '" stroke-width="' + (s.sw || 1) + '"';
+        if (s.cap) a += ' stroke-linecap="' + s.cap + '"';
+        if (s.join) a += ' stroke-linejoin="' + s.join + '"';
+      }
+      if (cls) a += ' class="' + cls + '"';
+      switch (s.t) {
+        case 'rect': return '<rect x="' + s.x + '" y="' + s.y + '" width="' + s.w + '" height="' + s.h + '"' + (s.rx ? ' rx="' + s.rx + '"' : '') + a + '/>';
+        case 'poly': return '<polygon points="' + s.pts.join(' ') + '"' + a + '/>';
+        case 'pline': return '<polyline points="' + s.pts.join(' ') + '"' + a + '/>';
+        case 'circle': return '<circle cx="' + s.cx + '" cy="' + s.cy + '" r="' + s.r + '"' + a + '/>';
+        case 'ellipse': return '<ellipse cx="' + s.cx + '" cy="' + s.cy + '" rx="' + s.rx + '" ry="' + s.ry + '"' + a + '/>';
+        case 'line': return '<line x1="' + s.x1 + '" y1="' + s.y1 + '" x2="' + s.x2 + '" y2="' + s.y2 + '"' + a + '/>';
+      }
+      return '';
+    }
+    function roomSvgMarkup(preset, beforeHex, afterHex, splitVx) {
+      const defs = [];
+      let body = '';
+      ROOM_BASE.forEach(function (s) { body += shapeSvg(s, null, defs); });
+      WALLS.forEach(function (s) { body += shapeSvg(s, beforeHex, defs); });
+      body += '<g clip-path="url(#paint-clip)">' + WALLS.map(function (s) { return shapeSvg(s, afterHex, defs, 'wall-paint'); }).join('') + '</g>';
+      ROOM_OVER.forEach(function (s) { body += shapeSvg(s, null, defs); });
+      (SCENES[preset] || SCENES.study).forEach(function (s) { body += shapeSvg(s, null, defs); });
+      return '<defs><clipPath id="paint-clip"><rect id="paint-clip-rect" x="-10" y="-10" width="' + Math.max(0, splitVx + 10) + '" height="' + (VB_H + 20) + '"/></clipPath>' +
+        defs.join('') + '</defs>' + body;
+    }
+
+    // --- Canvas 描画（診断書の写真用） ---
+    function roundRectPath(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+    function tracePath(ctx, s) {
+      ctx.beginPath();
+      switch (s.t) {
+        case 'rect':
+          if (s.rx) roundRectPath(ctx, s.x, s.y, s.w, s.h, s.rx); else ctx.rect(s.x, s.y, s.w, s.h);
+          break;
+        case 'poly':
+        case 'pline':
+          ctx.moveTo(s.pts[0], s.pts[1]);
+          for (let i = 2; i < s.pts.length; i += 2) ctx.lineTo(s.pts[i], s.pts[i + 1]);
+          if (s.t === 'poly') ctx.closePath();
+          break;
+        case 'circle': ctx.arc(s.cx, s.cy, s.r, 0, Math.PI * 2); break;
+        case 'ellipse': ctx.ellipse(s.cx, s.cy, s.rx, s.ry, 0, 0, Math.PI * 2); break;
+        case 'line': ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2); break;
+      }
+    }
+    function paintShapeCanvas(ctx, s, fillOverride) {
+      tracePath(ctx, s);
+      const fill = fillOverride || s.fill;
+      if (fill && s.t !== 'line' && s.t !== 'pline') {
+        if (typeof fill === 'object' && fill.grad) {
+          const g = ctx.createLinearGradient(fill.grad.x1, fill.grad.y1, fill.grad.x2, fill.grad.y2);
+          fill.grad.stops.forEach(function (st) { g.addColorStop(st[0], st[1]); });
+          ctx.fillStyle = g;
+        } else {
+          ctx.fillStyle = fill;
+        }
+        ctx.fill();
+      }
+      if (s.stroke) {
+        ctx.strokeStyle = s.stroke;
+        ctx.lineWidth = s.sw || 1;
+        ctx.lineCap = s.cap || 'butt';
+        ctx.lineJoin = s.join || 'miter';
+        ctx.stroke();
+      }
+    }
+    function drawRoomToCanvas(ctx, dx, dy, dw, dh, preset, beforeHex, afterHex, splitFrac) {
+      const s = Math.max(dw / VB_W, dh / VB_H);
+      const ox = dx + (dw - VB_W * s) / 2, oy = dy + (dh - VB_H * s) / 2;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(dx, dy, dw, dh); ctx.clip();
+      ctx.translate(ox, oy); ctx.scale(s, s);
+      ROOM_BASE.forEach(function (sh) { paintShapeCanvas(ctx, sh); });
+      WALLS.forEach(function (sh) { paintShapeCanvas(ctx, sh, beforeHex); });
+      const splitVx = splitFrac >= 1 ? VB_W + 200 : (dx + dw * splitFrac - ox) / s;
+      if (splitFrac > 0) {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(-10, -10, splitVx + 10, VB_H + 20); ctx.clip();
+        WALLS.forEach(function (sh) { paintShapeCanvas(ctx, sh, afterHex); });
+        ctx.restore();
+      }
+      ROOM_OVER.forEach(function (sh) { paintShapeCanvas(ctx, sh); });
+      (SCENES[preset] || SCENES.study).forEach(function (sh) { paintShapeCanvas(ctx, sh); });
+      ctx.restore();
+    }
+
+    /* =========================================================
+       5. 要素の参照
+       ========================================================= */
+    function $(id) { return document.getElementById(id); }
+    const els = {
+      app: $('app'), viewport: $('viewport'), roomSvg: $('room-svg'), video: $('video'),
+      overlayClip: $('overlay-clip'), ov: $('overlay-canvas'),
+      splitLine: $('split-line'), knob: $('split-knob'), tagAfter: $('tag-after'), tagBefore: $('tag-before'),
+      peekBadge: $('peek-badge'), tapMarker: $('tap-marker'), vfHint: $('vf-hint'), toast: $('toast'), flash: $('flash'),
+      btnSrcRoom: $('btn-src-room'), btnSrcCam: $('btn-src-camera'),
+      vfRoom: $('vf-room'), vfCam: $('vf-cam'), btnRoomCycle: $('btn-room-cycle'), roomChipLabel: $('room-chip-label'),
+      btnFlip: $('btn-flip'), btnMaskCycle: $('btn-mask-cycle'), maskChipLabel: $('mask-chip-label'),
+      btnCompare: $('btn-compare'), btnPeek: $('btn-peek'), btnHud: $('btn-hud'),
+      hud: $('hud'), hudDot: $('hud-dot'), hudColor: $('hud-color'), hudStep: $('hud-step'),
+      hudPrev: $('hud-prev'), hudNext: $('hud-next'), hudSpeak: $('hud-speak'), hudMode: $('hud-mode'),
+      hudPresenter: $('hud-presenter'), hudEn: $('hud-en'), hudReply: $('hud-reply'), hudJp: $('hud-jp'), hudTarget: $('hud-target'),
+      hudClient: $('hud-client'), hudClientName: $('hud-client-name'), hudClientEffect: $('hud-client-effect'), hudClientJp: $('hud-client-jp'),
+      palette: $('palette'), btnShutter: $('btn-shutter'),
+      sheet: $('sheet'), sheetToggle: $('btn-sheet-toggle'), tabs: Array.from(document.querySelectorAll('.tab')),
+      problemGrid: $('problem-grid'), quoteEn: $('quote-en'), quoteJp: $('quote-jp'),
+      recColor: $('rec-color'), recPart: $('rec-part'), consultNote: $('consult-note'), btnSpeakClient: $('btn-speak-client'),
+      roomSeg: $('room-seg'), maskSeg: $('mask-seg'), maskHelp: $('mask-help'),
+      tolField: $('tol-field'), rngTol: $('rng-tol'), outTol: $('out-tol'), btnRepick: $('btn-repick'),
+      rngOpacity: $('rng-opacity'), outOpacity: $('out-opacity'),
+      rngSplit: $('rng-split'), outSplit: $('out-split'),
+      selBlend: $('sel-blend'), blendHelp: $('blend-help'),
+      inCoord: $('in-coord'), inClient: $('in-client'),
+      tglSlash: $('tgl-slash'), tglJp: $('tgl-jp'), tglGrammar: $('tgl-grammar'),
+      stepList: $('step-list'), btnSpeakAll: $('btn-speak-all'), btnSpeakStep: $('btn-speak-step'),
+      selRate: $('sel-rate'), btnCopy: $('btn-copy'), scriptMsg: $('script-msg'), copyBuffer: $('copy-buffer'),
+      effectCard: $('effect-card'),
+      certEmpty: $('cert-empty'), certWrap: $('cert-wrap'), certCanvas: $('cert-canvas'),
+      btnCapture2: $('btn-capture-2'), btnPng: $('btn-png'), btnShare: $('btn-share'),
+      history: $('history'), btnReset: $('btn-reset-history')
+    };
+    const octx = els.ov.getContext('2d');
+    const wideMQ = window.matchMedia('(min-width: 900px), (orientation: landscape) and (min-width: 640px) and (max-height: 560px)');
+
+    const ICON_SPEAK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+    const ICON_STOP = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+    const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7 4 20 12 7 20 7 4"/></svg>';
+
+    /* =========================================================
+       6. 台本
+       ========================================================= */
+    function buildSteps() {
+      const c = currentColor();
+      const client = clientName(), coord = coordName();
+      const slash = state.showSlash;
+      return [
+        {
+          tagShort: 'Step 1/3 · Opening',
+          tagLong: 'Step 1/3 · Opening（あいさつ・AR を見せる）',
+          en: slash
+            ? 'Hello, ' + client + '. / I’m ' + coord + ', / your color coordinator. / Please take a look at the wall / through my AR camera. / Let’s find the best color / to create a comfortable atmosphere.'
+            : 'Hello, ' + client + '. I’m ' + coord + ', your color coordinator. Please take a look at the wall through my AR camera. Let’s find the best color to create a comfortable atmosphere.',
+          jp: 'こんにちは、' + client + 'さん。カラーコーディネーターの' + coord + 'です。AR カメラで壁を見てみてください。心地よい雰囲気をつくる、いちばんの色を見つけましょう。',
+          highlights: ['take a look at the wall', 'create a comfortable atmosphere'],
+          target: 'take a look at ~ ／ Let’s + 動詞の原形 ／ to 不定詞（目的）',
+          reply: ''
+        },
+        {
+          tagShort: 'Step 2/3 · Reason',
+          tagLong: 'Step 2/3 · Effect & Reason（Lesson 7 の根拠）',
+          en: slash ? c.scriptSlash : c.scriptEn,
+          jp: c.scriptJp,
+          highlights: c.highlights,
+          target: c.target,
+          reply: ''
+        },
+        {
+          tagShort: 'Step 3/3 · Closing',
+          tagLong: 'Step 3/3 · Closing（提案の締め・客の返答例）',
+          en: slash ? 'Now that you see the effect, / which color would you like to choose?' : 'Now that you see the effect, which color would you like to choose?',
+          jp: '効果がわかったところで、どの色を選びたいですか？',
+          highlights: ['Now that you see the effect', 'would you like to choose'],
+          target: 'now that ~（今や〜なので）／ would like to ~',
+          reply: c.reply
+        }
+      ];
+    }
+
+    // スラッシュ区切りでもハイライトが外れないよう、単語の間に「 / 」があっても一致させる
+    function phraseRegex(phrase) {
+      const words = phrase.trim().split(/\s+/).map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); });
+      return new RegExp(words.join('(?:\\s*/\\s*|\\s+)'), 'g');
+    }
+    function richText(text, phrases) {
+      const ranges = [];
+      if (state.showGrammar && phrases) {
+        phrases.forEach(function (p) {
+          const re = phraseRegex(p);
+          let m;
+          while ((m = re.exec(text)) !== null) {
+            ranges.push([m.index, m.index + m[0].length]);
+            if (!m[0].length) re.lastIndex++;
+          }
+        });
+      }
+      ranges.sort(function (a, b) { return a[0] - b[0]; });
+      const merged = [];
+      ranges.forEach(function (r) {
+        const last = merged[merged.length - 1];
+        if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]); else merged.push(r.slice());
+      });
+      function seg(s) {
+        let h = escapeHtml(s);
+        if (state.showSlash) h = h.replace(/ \/ /g, ' <span class="slash">/</span> ');
+        return h;
+      }
+      let out = '', pos = 0;
+      merged.forEach(function (r) {
+        out += seg(text.slice(pos, r[0])) + '<mark>' + seg(text.slice(r[0], r[1])) + '</mark>';
+        pos = r[1];
+      });
+      return out + seg(text.slice(pos));
+    }
+
+    /* =========================================================
+       7. 描画
+       ========================================================= */
+    let roomBuiltFor = null, paintEls = [], clipRectEl = null;
+    let camCount = -1;
+    let certUnseen = false;
+    let lastCert = null;
+
+    function displaySplitVx() {
+      if (state.split >= 100) return VB_W + 200;
+      if (state.split <= 0) return -20;
+      const W = els.viewport.clientWidth || 1, H = els.viewport.clientHeight || 1;
+      const s = Math.max(W / VB_W, H / VB_H), ox = (W - VB_W * s) / 2;
+      return (W * state.split / 100 - ox) / s;
+    }
+
+    function renderRoomPaint() {
+      const afterHex = roomWallHex(visibleAlpha());
+      const vx = displaySplitVx();
+      if (roomBuiltFor !== state.roomPreset) {
+        els.roomSvg.innerHTML = roomSvgMarkup(state.roomPreset, WALL_ORIGINAL, afterHex, vx);
+        paintEls = Array.from(els.roomSvg.querySelectorAll('.wall-paint'));
+        clipRectEl = els.roomSvg.querySelector('#paint-clip-rect');
+        roomBuiltFor = state.roomPreset;
+      }
+      paintEls.forEach(function (el) { el.style.fill = afterHex; });
+      if (clipRectEl) clipRectEl.setAttribute('width', String(Math.max(0, vx + 10)));
+    }
+
+    function drawStaticOverlay() {
+      const w = els.ov.width, h = els.ov.height;
+      octx.clearRect(0, 0, w, h);
+      const a = paintAlpha();
+      if (a <= 0) return;
+      const rgb = hexToRgb255(currentColor().hex);
+      if (state.maskMode === 'upper') {
+        const g = octx.createLinearGradient(0, 0, 0, h);
+        const solid = 'rgba(' + rgb.join(',') + ',' + a + ')', clear = 'rgba(' + rgb.join(',') + ',0)';
+        g.addColorStop(0, solid); g.addColorStop(0.64, solid); g.addColorStop(0.76, clear); g.addColorStop(1, clear);
+        octx.fillStyle = g;
+      } else {
+        octx.fillStyle = 'rgba(' + rgb.join(',') + ',' + a + ')';
+      }
+      octx.fillRect(0, 0, w, h);
+    }
+
+    function renderPaint() {
+      const color = currentColor();
+      if (state.source === 'room') {
+        renderRoomPaint();
+      } else {
+        els.overlayClip.style.mixBlendMode = resolveBlend(color);
+        els.overlayClip.style.clipPath = state.split >= 100 ? 'none' : 'inset(0 ' + (100 - state.split) + '% 0 0)';
+        els.overlayClip.style.webkitClipPath = els.overlayClip.style.clipPath;
+        els.overlayClip.style.opacity = state.peek ? '0' : '1';
+        if (state.maskMode !== 'tap') drawStaticOverlay();
+        else if (!seed) octx.clearRect(0, 0, els.ov.width, els.ov.height);
+      }
+      const splitOn = state.split > 0 && state.split < 100 && !state.peek;
+      els.splitLine.classList.toggle('is-on', splitOn);
+      els.splitLine.style.left = state.split + '%';
+      els.tagAfter.classList.toggle('is-on', splitOn && state.split > 22);
+      els.tagBefore.classList.toggle('is-on', splitOn && state.split < 78);
+      els.peekBadge.hidden = !state.peek;
+      els.btnCompare.setAttribute('aria-pressed', String(state.split < 100));
+    }
+
+    function renderSourceUI() {
+      const cam = state.source === 'camera';
+      els.app.dataset.source = state.source;
+      els.btnSrcRoom.setAttribute('aria-pressed', String(!cam));
+      els.btnSrcCam.setAttribute('aria-pressed', String(cam));
+      els.roomSvg.style.display = cam ? 'none' : 'block';
+      els.video.classList.toggle('is-on', cam);
+      els.overlayClip.classList.toggle('is-on', cam);
+      els.video.classList.toggle('is-mirrored', cam && state.mirror);
+      els.ov.classList.toggle('is-mirrored', cam && state.mirror);
+      els.vfRoom.hidden = cam;
+      els.vfCam.hidden = !cam;
+      const preset = ROOM_PRESETS.find(function (p) { return p.id === state.roomPreset; }) || ROOM_PRESETS[0];
+      els.roomChipLabel.textContent = preset.label;
+      els.btnRoomCycle.setAttribute('aria-label', 'サンプル部屋を切り替え（現在: ' + preset.label + '）');
+      const mm = MASK_MODES.find(function (m) { return m.id === state.maskMode; }) || MASK_MODES[0];
+      els.maskChipLabel.textContent = '範囲: ' + mm.label;
+      els.btnFlip.hidden = camCount === 1;
+      els.vfHint.hidden = !(cam && state.maskMode === 'tap' && !seed);
+    }
+
+    function buildPalette() {
+      els.palette.innerHTML = COLORS.map(function (c, i) {
+        return '<button type="button" class="swatch" data-color="' + c.id + '" aria-pressed="false" title="' + c.nameEn + '・' + c.nameJp + '（キー ' + (i + 1) + '）" aria-label="' + c.nameEn + '（' + c.nameJp + '）">' +
+          '<span class="swatch-rec">おすすめ</span>' +
+          '<span class="swatch-dot' + (c.id === 'original' ? ' is-off' : '') + '" style="background:' + c.hex + '"></span>' +
+          '<span lang="en">' + c.short + '</span></button>';
+      }).join('');
+    }
+    function renderPalette() {
+      const rec = currentProblem().recommendedColorId;
+      els.palette.querySelectorAll('.swatch').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.dataset.color === state.colorId));
+        b.classList.toggle('is-rec', b.dataset.color === rec);
+      });
+    }
+    function revealSwatch() {
+      const el = els.palette.querySelector('[aria-pressed="true"]');
+      if (!el) return;
+      const p = els.palette;
+      const l = el.offsetLeft, r = l + el.offsetWidth;
+      if (l < p.scrollLeft + 8) p.scrollTo({ left: Math.max(0, l - 8), behavior: 'smooth' });
+      else if (r > p.scrollLeft + p.clientWidth - 8) p.scrollTo({ left: r - p.clientWidth + 8, behavior: 'smooth' });
+    }
+
+    function renderHud() {
+      const c = currentColor();
+      const steps = buildSteps();
+      const s = steps[state.hudStep] || steps[0];
+      const client = state.hudMode === 'client';
+      els.hud.hidden = !state.hudVisible;
+      els.btnHud.setAttribute('aria-pressed', String(state.hudVisible));
+      els.hud.classList.toggle('is-client', client);
+      els.hudDot.style.background = c.hex;
+      els.hudColor.textContent = c.nameEn;
+      els.hudStep.textContent = s.tagShort;
+      els.hudMode.textContent = client ? '客向け' : 'カンペ';
+      els.hudMode.setAttribute('aria-label', '表示モードの切替（現在: ' + (client ? '客に見せる表示' : '発表者カンペ') + '）');
+      els.hudPresenter.hidden = client;
+      els.hudClient.hidden = !client;
+      if (client) {
+        els.hudClientName.textContent = c.nameEn;
+        els.hudClientEffect.textContent = c.effectEn;
+        els.hudClientJp.textContent = c.nameJp + ' · ' + c.partTag;
+      } else {
+        els.hudEn.innerHTML = richText(s.en, s.highlights);
+        els.hudReply.hidden = !s.reply;
+        els.hudReply.textContent = s.reply ? 'Client: “' + s.reply + '”' : '';
+        els.hudJp.hidden = !state.showJp;
+        els.hudJp.textContent = s.jp;
+        els.hudTarget.hidden = !state.showGrammar;
+        els.hudTarget.textContent = 'Target: ' + s.target;
+      }
+    }
+
+    function buildProblems() {
+      els.problemGrid.innerHTML = PROBLEMS.map(function (p) {
+        const c = getColor(p.recommendedColorId);
+        return '<button type="button" class="problem" data-problem="' + p.id + '" aria-pressed="false">' +
+          '<span class="problem-title"><span class="problem-dot" style="background:' + c.hex + '"></span>' + p.titleJp + '</span>' +
+          '<span class="problem-sub">' + p.subJp + ' → ' + c.nameJp + '</span></button>';
+      }).join('');
+    }
+    function renderConsult() {
+      els.problemGrid.querySelectorAll('.problem').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.dataset.problem === state.problemId));
+      });
+      const p = currentProblem(), rc = getColor(p.recommendedColorId);
+      els.quoteEn.textContent = p.clientQuoteEn;
+      els.quoteJp.textContent = p.clientQuoteJp;
+      els.recColor.textContent = 'おすすめ: ' + rc.nameEn + '（' + rc.nameJp + '）';
+      els.recPart.textContent = '根拠: ' + p.partNote;
+      const differs = state.colorId !== p.recommendedColorId && state.colorId !== 'original';
+      els.consultNote.hidden = !differs;
+      if (differs) els.consultNote.textContent = '※ いまの色（' + currentColor().nameJp + '）はおすすめと違います。選んだ理由を英語で説明できるようにしよう。';
+    }
+
+    function renderAdjust() {
+      els.roomSeg.innerHTML = ROOM_PRESETS.map(function (r) {
+        return '<button type="button" data-room="' + r.id + '" aria-pressed="' + (r.id === state.roomPreset) + '">' + r.label + '</button>';
+      }).join('');
+      els.maskSeg.innerHTML = MASK_MODES.map(function (m) {
+        return '<button type="button" data-mask="' + m.id + '" aria-pressed="' + (m.id === state.maskMode) + '">' + m.label + '</button>';
+      }).join('');
+      const mm = MASK_MODES.find(function (m) { return m.id === state.maskMode; }) || MASK_MODES[0];
+      els.maskHelp.textContent = mm.help;
+      els.tolField.hidden = state.maskMode !== 'tap';
+      els.rngTol.value = String(state.tolerance);
+      els.outTol.textContent = String(state.tolerance);
+      els.rngOpacity.value = String(state.opacity);
+      els.outOpacity.textContent = state.opacity + '%';
+      els.rngSplit.value = String(state.split);
+      els.outSplit.textContent = state.split >= 100 ? 'After のみ' : state.split <= 0 ? 'Before のみ' : 'After ' + state.split + '%';
+      els.selBlend.value = state.blend;
+      els.blendHelp.textContent = BLEND_HELP[state.blend] + (state.blend === 'auto' ? '（いまは ' + BLEND_LABEL[resolveBlend(currentColor())] + '）' : '');
+    }
+
+    function renderScript() {
+      if (document.activeElement !== els.inCoord) els.inCoord.value = state.coordinator;
+      if (document.activeElement !== els.inClient) els.inClient.value = state.client;
+      els.tglSlash.setAttribute('aria-pressed', String(state.showSlash));
+      els.tglJp.setAttribute('aria-pressed', String(state.showJp));
+      els.tglGrammar.setAttribute('aria-pressed', String(state.showGrammar));
+      els.selRate.value = String(state.ttsRate);
+      const steps = buildSteps();
+      els.stepList.innerHTML = steps.map(function (s, i) {
+        return '<button type="button" class="step" data-step="' + i + '"' + (i === state.hudStep ? ' aria-current="step"' : '') + '>' +
+          '<span class="step-tag">' + s.tagLong + '</span>' +
+          '<span class="step-en" lang="en">' + richText(s.en, s.highlights) + '</span>' +
+          (s.reply ? '<span class="step-reply" lang="en">Client: “' + escapeHtml(s.reply) + '”</span>' : '') +
+          (state.showJp ? '<span class="step-jp">' + escapeHtml(s.jp) + '</span>' : '') +
+          (state.showGrammar ? '<span class="step-target">Target: ' + escapeHtml(s.target) + '</span>' : '') +
+          '</button>';
+      }).join('');
+    }
+
+    function renderEffect() {
+      const c = currentColor();
+      els.effectCard.innerHTML =
+        '<div class="effect-head"><span class="effect-swatch" style="background:' + c.hex + '"></span>' +
+        '<h3 class="effect-title">' + escapeHtml(c.nameEn) + '<small>' + escapeHtml(c.effectTitleJp) + ' · ' + escapeHtml(c.partTag) + '</small></h3></div>' +
+        '<p class="effect-text">' + escapeHtml(c.mechanismJp) + '</p>' +
+        '<div><span class="mini-label">教科書本文</span><p class="effect-en" lang="en">' + escapeHtml(c.textbookFact) + '</p></div>' +
+        '<p class="effect-note">' + escapeHtml(c.note) + '</p>' +
+        '<div><span class="mini-label">使える語句</span><div class="vocab" lang="en">' + c.vocab.map(function (v) { return '<span>' + escapeHtml(v) + '</span>'; }).join('') + '</div></div>' +
+        '<div><span class="mini-label">活用できる文法 · ' + escapeHtml(c.grammarTag) + '</span><p class="effect-en" lang="en">' + escapeHtml(c.grammarExample) + '</p></div>' +
+        '<div><span class="mini-label">客役の返答例</span><p class="effect-en" lang="en">' + escapeHtml(c.reply) + '</p></div>';
+    }
+
+    function renderTabs() {
+      els.tabs.forEach(function (t) {
+        const on = t.dataset.tab === state.activeTab;
+        t.setAttribute('aria-selected', String(on));
+        t.classList.toggle('has-dot', t.dataset.tab === 'cert' && certUnseen && !on);
+      });
+      TABS.forEach(function (id) { $('panel-' + id).hidden = id !== state.activeTab; });
+      els.sheet.classList.toggle('is-collapsed', state.sheetCollapsed);
+      els.sheetToggle.setAttribute('aria-expanded', String(!state.sheetCollapsed));
+      els.sheetToggle.setAttribute('aria-label', state.sheetCollapsed ? 'パネルを開く' : 'パネルを閉じる');
+    }
+
+    function formatDateTime(iso) {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      const pad = function (n) { return String(n).padStart(2, '0'); };
+      return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+    function renderHistory() {
+      els.btnReset.hidden = !state.history.length;
+      if (!state.history.length) {
+        els.history.innerHTML = '<p class="history-empty">まだ記録がありません。白い丸ボタンで診断書を作ると、ここにペアワークの記録が残ります。</p>';
+        return;
+      }
+      els.history.innerHTML = state.history.map(function (h, i) {
+        const c = getColor(h.colorId), p = getProblem(h.problemId);
+        return '<button type="button" class="history-item" data-history="' + i + '">' +
+          '<span class="dot" style="background:' + c.hex + '"></span>' +
+          '<span class="history-text"><span class="history-title">' + escapeHtml(h.coordinator || '') + ' → ' + escapeHtml(h.client || '') + '：' + c.nameJp + '</span>' +
+          '<span class="history-sub">' + p.titleJp + ' · ' + formatDateTime(h.at) + ' · ' + (h.source === 'camera' ? 'カメラ' : 'サンプル部屋') + '</span></span>' +
+          '<span class="history-go">再現 ›</span></button>';
+      }).join('');
+    }
+
+    function renderAll() {
+      renderSourceUI();
+      renderPaint();
+      renderPalette();
+      renderHud();
+      renderConsult();
+      renderAdjust();
+      renderScript();
+      renderEffect();
+      renderTabs();
+      renderHistory();
+      renderSpeakState();
+    }
+
+    /* =========================================================
+       8. 操作
+       ========================================================= */
+    let toastTimer = 0;
+    function showToast(msg, kind, ms) {
+      els.toast.textContent = msg;
+      els.toast.classList.toggle('warn', kind === 'warn');
+      els.toast.classList.add('show');
+      els.viewport.classList.add('has-toast');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () {
+        els.toast.classList.remove('show');
+        els.viewport.classList.remove('has-toast');
+      }, ms || 2600);
+    }
+
+    function selectColor(id) {
+      state.colorId = getColor(id).id;
+      renderPaint(); renderPalette(); renderHud(); renderConsult(); renderAdjust(); renderScript(); renderEffect();
+      revealSwatch();
+      save();
+    }
+    function selectProblem(id) {
+      const p = getProblem(id);
+      state.problemId = p.id;
+      state.colorId = p.recommendedColorId;
+      state.roomPreset = p.recommendedRoom;
+      if (state.opacity < 35) state.opacity = 75;
+      state.hudStep = 1;
+      renderAll();
+      revealSwatch();
+      save();
+    }
+    function setRoom(id) {
+      if (!ROOM_PRESETS.some(function (r) { return r.id === id; })) return;
+      state.roomPreset = id;
+      renderSourceUI(); renderPaint(); renderAdjust();
+      save();
+    }
+    function cycleRoom() {
+      const i = ROOM_PRESETS.findIndex(function (r) { return r.id === state.roomPreset; });
+      setRoom(ROOM_PRESETS[(i + 1) % ROOM_PRESETS.length].id);
+    }
+    function setMask(id) {
+      if (!MASK_MODES.some(function (m) { return m.id === id; })) return;
+      state.maskMode = id;
+      if (id !== 'tap') seed = null;
+      renderSourceUI(); renderPaint(); renderAdjust();
+      save();
+    }
+    function cycleMask() {
+      const i = MASK_MODES.findIndex(function (m) { return m.id === state.maskMode; });
+      setMask(MASK_MODES[(i + 1) % MASK_MODES.length].id);
+    }
+    function setSplit(v) {
+      state.split = clamp(Math.round(v), 0, 100);
+      renderPaint(); renderAdjust();
+      save();
+    }
+    function toggleCompare() { setSplit(state.split < 100 ? 100 : 50); }
+    function setPeek(on) {
+      if (state.peek === on) return;
+      state.peek = on;
+      els.btnPeek.setAttribute('aria-pressed', String(on));
+      renderPaint();
+    }
+    function toggleHud() { state.hudVisible = !state.hudVisible; renderHud(); save(); }
+    function stepBy(d) { state.hudStep = (state.hudStep + d + 3) % 3; renderHud(); renderScript(); save(); }
+    function selectStep(i) { state.hudStep = clamp(i, 0, 2); renderHud(); renderScript(); save(); }
+
+    function openTab(id, fromUser) {
+      if (TABS.indexOf(id) === -1) return;
+      if (!wideMQ.matches && fromUser && id === state.activeTab && !state.sheetCollapsed) {
+        state.sheetCollapsed = true;
+      } else {
+        state.activeTab = id;
+        state.sheetCollapsed = false;
+      }
+      if (id === 'cert' && !state.sheetCollapsed) certUnseen = false;
+      renderTabs();
+      save();
+    }
+
+    /* =========================================================
+       9. カメラ & 「タップした壁だけ塗る」簡易壁検出
+       ========================================================= */
+    let stream = null, rafId = 0, camBusy = false, resumeCamera = false, lastVT = -1;
+    let seed = null;
+    const proc = document.createElement('canvas');
+    const pctx = proc.getContext('2d', { willReadFrequently: true });
+    let pw = 0, ph = 0, sim, cur, tmp, prevMask, vis, queue, outImg;
+
+    function updateProcSize() {
+      const vw = els.video.videoWidth, vh = els.video.videoHeight;
+      if (!vw || !vh) return false;
+      const LONG = 256;
+      let w, h;
+      if (vw >= vh) { w = LONG; h = Math.max(2, Math.round(LONG * vh / vw)); }
+      else { h = LONG; w = Math.max(2, Math.round(LONG * vw / vh)); }
+      if (w === pw && h === ph) return false;
+      pw = w; ph = h;
+      proc.width = w; proc.height = h;
+      els.ov.width = w; els.ov.height = h;
+      const n = w * h;
+      sim = new Float32Array(n); cur = new Float32Array(n); tmp = new Float32Array(n); prevMask = new Float32Array(n);
+      vis = new Uint8Array(n); queue = new Int32Array(n);
+      outImg = octx.createImageData(w, h);
+      return true;
+    }
+
+    function smoothstep01(x) { return x * x * (3 - 2 * x); }
+    function blur3(a, t, w, h) {
+      for (let y = 0; y < h; y++) {
+        const row = y * w;
+        for (let x = 0; x < w; x++) {
+          const i = row + x;
+          t[i] = ((x > 0 ? a[i - 1] : a[i]) + a[i] * 2 + (x < w - 1 ? a[i + 1] : a[i])) * 0.25;
+        }
+      }
+      for (let y = 0; y < h; y++) {
+        const row = y * w;
+        for (let x = 0; x < w; x++) {
+          const i = row + x;
+          a[i] = ((y > 0 ? t[i - w] : t[i]) + t[i] * 2 + (y < h - 1 ? t[i + w] : t[i])) * 0.25;
+        }
+      }
+    }
+
+    function processTapFrame() {
+      pctx.drawImage(els.video, 0, 0, pw, ph);
+      const d = pctx.getImageData(0, 0, pw, ph).data;
+      const n = pw * ph, t = state.tolerance / 100;
+      const ct = 0.016 + 0.07 * t, ct0 = ct * 0.5;
+      const lt = 0.28 + 1.0 * t, lt0 = lt * 0.55;
+      const rcr = seed.cr, rcg = seed.cg, rl = seed.L + 12;
+      for (let i = 0, o = 0; i < n; i++, o += 4) {
+        const r = d[o], g = d[o + 1], b = d[o + 2];
+        const s = r + g + b + 1;
+        const dcr = r / s - rcr, dcg = g / s - rcg;
+        const dc = Math.sqrt(dcr * dcr + dcg * dcg);
+        const dl = Math.abs(Math.log((0.299 * r + 0.587 * g + 0.114 * b + 12) / rl));
+        const mc = dc <= ct0 ? 1 : dc >= ct ? 0 : 1 - smoothstep01((dc - ct0) / (ct - ct0));
+        const ml = dl <= lt0 ? 1 : dl >= lt ? 0 : 1 - smoothstep01((dl - lt0) / (lt - lt0));
+        sim[i] = mc * ml;
+      }
+      // 種（タップ位置）を追跡：見失ったら近くを探す
+      const sx = Math.round(seed.u * (pw - 1)), sy = Math.round(seed.v * (ph - 1));
+      const si = sy * pw + sx;
+      let best = -1;
+      if (sim[si] >= 0.5) best = si;
+      else {
+        let bestV = 0.35;
+        const RAD = 12;
+        for (let yy = Math.max(0, sy - RAD); yy <= Math.min(ph - 1, sy + RAD); yy++) {
+          for (let xx = Math.max(0, sx - RAD); xx <= Math.min(pw - 1, sx + RAD); xx++) {
+            const j = yy * pw + xx;
+            if (sim[j] > bestV) { bestV = sim[j]; best = j; }
+          }
+        }
+      }
+      if (best >= 0) {
+        // 種からつながっている似た色の領域だけを塗る
+        vis.fill(0);
+        let head = 0, tail = 0;
+        queue[tail++] = best; vis[best] = 1;
+        const TH = 0.22;
+        while (head < tail) {
+          const i = queue[head++];
+          const x = i % pw;
+          let j;
+          if (x > 0) { j = i - 1; if (!vis[j] && sim[j] >= TH) { vis[j] = 1; queue[tail++] = j; } }
+          if (x < pw - 1) { j = i + 1; if (!vis[j] && sim[j] >= TH) { vis[j] = 1; queue[tail++] = j; } }
+          if (i >= pw) { j = i - pw; if (!vis[j] && sim[j] >= TH) { vis[j] = 1; queue[tail++] = j; } }
+          if (i < n - pw) { j = i + pw; if (!vis[j] && sim[j] >= TH) { vis[j] = 1; queue[tail++] = j; } }
+        }
+        for (let i = 0; i < n; i++) cur[i] = vis[i] ? sim[i] : 0;
+        seed.u = (best % pw) / (pw - 1);
+        seed.v = Math.floor(best / pw) / (ph - 1);
+        const o = best * 4, r = d[o], g = d[o + 1], b = d[o + 2], s = r + g + b + 1;
+        seed.cr += (r / s - seed.cr) * 0.03;
+        seed.cg += (g / s - seed.cg) * 0.03;
+        seed.L += ((0.299 * r + 0.587 * g + 0.114 * b) - seed.L) * 0.03;
+      } else {
+        for (let i = 0; i < n; i++) cur[i] = sim[i];
+      }
+      blur3(cur, tmp, pw, ph);
+      const A = paintAlpha() * 255;
+      const rgb = hexToRgb255(currentColor().hex);
+      const od = outImg.data;
+      for (let i = 0, o = 0; i < n; i++, o += 4) {
+        const m = prevMask[i] * 0.45 + cur[i] * 0.55;
+        prevMask[i] = m;
+        od[o] = rgb[0]; od[o + 1] = rgb[1]; od[o + 2] = rgb[2]; od[o + 3] = m * A;
+      }
+      octx.putImageData(outImg, 0, 0);
+    }
+
+    function camLoop() {
+      rafId = requestAnimationFrame(camLoop);
+      if (!stream || els.video.readyState < 2) return;
+      if (updateProcSize()) { lastVT = -1; renderPaint(); }
+      if (state.maskMode === 'tap' && seed) {
+        if (els.video.currentTime === lastVT) return;
+        lastVT = els.video.currentTime;
+        processTapFrame();
+      }
+    }
+
+    function pickWallAt(clientX, clientY) {
+      if (els.video.readyState < 2) return;
+      updateProcSize();
+      if (!pw) return;
+      const r = els.viewport.getBoundingClientRect();
+      let x = clientX - r.left;
+      const y = clientY - r.top;
+      if (state.mirror) x = r.width - x;
+      const vw = els.video.videoWidth, vh = els.video.videoHeight;
+      const s = Math.max(r.width / vw, r.height / vh), dw = vw * s, dh = vh * s;
+      const u = clamp((x - (r.width - dw) / 2) / dw, 0, 1);
+      const v = clamp((y - (r.height - dh) / 2) / dh, 0, 1);
+      pctx.drawImage(els.video, 0, 0, pw, ph);
+      const d = pctx.getImageData(0, 0, pw, ph).data;
+      const cx = Math.round(u * (pw - 1)), cy = Math.round(v * (ph - 1));
+      let sr = 0, sg = 0, sb = 0, cnt = 0;
+      for (let yy = cy - 2; yy <= cy + 2; yy++) {
+        for (let xx = cx - 2; xx <= cx + 2; xx++) {
+          if (xx < 0 || yy < 0 || xx >= pw || yy >= ph) continue;
+          const o = (yy * pw + xx) * 4;
+          sr += d[o]; sg += d[o + 1]; sb += d[o + 2]; cnt++;
+        }
+      }
+      sr /= cnt; sg /= cnt; sb /= cnt;
+      const sum = sr + sg + sb + 1;
+      seed = { u: u, v: v, cr: sr / sum, cg: sg / sum, L: 0.299 * sr + 0.587 * sg + 0.114 * sb };
+      prevMask.fill(0);
+      lastVT = -1;
+      els.tapMarker.style.left = (clientX - r.left) + 'px';
+      els.tapMarker.style.top = (clientY - r.top) + 'px';
+      els.tapMarker.classList.remove('go');
+      void els.tapMarker.offsetWidth;
+      els.tapMarker.classList.add('go');
+    }
+
+    function cameraErrorText(err) {
+      const n = err && err.name;
+      if (n === 'NotAllowedError' || n === 'SecurityError') return 'カメラの使用が許可されませんでした。ブラウザのカメラ設定を「許可」にして、もう一度お試しください。';
+      if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'カメラが見つかりませんでした。サンプル部屋で練習できます。';
+      if (n === 'NotReadableError' || n === 'AbortError') return 'カメラを開けませんでした（ほかのアプリが使用中かもしれません）。';
+      return 'カメラを起動できませんでした（' + (n || 'Error') + '）。サンプル部屋に戻しました。';
+    }
+
+    function stopCamera() {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+      if (stream) stream.getTracks().forEach(function (tr) { tr.stop(); });
+      stream = null;
+      els.video.srcObject = null;
+      seed = null;
+    }
+
+    async function startCamera() {
+      if (camBusy) return;
+      if (!window.isSecureContext) {
+        showToast('カメラは https:// のページ（GitHub Pages など）か localhost で開いたときだけ使えます。今はサンプル部屋で練習できます。', 'warn', 7000);
+        return;
+      }
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+        showToast('このブラウザではカメラが使えません。サンプル部屋で練習できます。', 'warn', 6000);
+        return;
+      }
+      camBusy = true;
+      showToast('カメラを起動しています…（許可を求められたら「許可」を押してください）', '', 8000);
+      try {
+        stopCamera();
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: state.facing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        els.video.srcObject = stream;
+        await els.video.play().catch(function () {});
+        const track = stream.getVideoTracks()[0];
+        const settings = track && track.getSettings ? track.getSettings() : {};
+        state.mirror = settings.facingMode ? settings.facingMode === 'user' : state.facing === 'user';
+        state.source = 'camera';
+        pw = 0; ph = 0;
+        cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(camLoop);
+        showToast(state.maskMode === 'tap' ? '塗りたい壁をタップしてください' : '壁をタップすると、その壁だけを塗れます', '', 3200);
+        if (camCount < 0 && navigator.mediaDevices.enumerateDevices) {
+          navigator.mediaDevices.enumerateDevices().then(function (list) {
+            camCount = list.filter(function (dv) { return dv.kind === 'videoinput'; }).length;
+            renderSourceUI();
+          }).catch(function () {});
+        }
+      } catch (err) {
+        stopCamera();
+        state.source = 'room';
+        showToast(cameraErrorText(err), 'warn', 7000);
+      } finally {
+        camBusy = false;
+        renderAll();
+      }
+    }
+
+    function setSource(mode) {
+      if (mode === 'camera') {
+        if (state.source !== 'camera') startCamera();
+      } else {
+        stopCamera();
+        state.source = 'room';
+        renderAll();
+      }
+    }
+    function flipCamera() {
+      state.facing = state.facing === 'environment' ? 'user' : 'environment';
+      if (state.source === 'camera') startCamera();
+    }
+
+    /* =========================================================
+       10. スナップショット & 診断書
+       ========================================================= */
+    const PHOTO_W = 960, PHOTO_H = 430;
+    const FONT_JP = '"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif';
+    const FONT_EN = '"Segoe UI", Roboto, "Helvetica Neue", Arial, ' + FONT_JP;
+
+    function drawPill(ctx, text, x, y, alignRight) {
+      ctx.font = '700 14px ' + FONT_EN;
+      const w = ctx.measureText(text).width + 24, h = 30;
+      const left = alignRight ? x - w : x;
+      ctx.beginPath(); roundRectPath(ctx, left, y, w, h, 15);
+      ctx.fillStyle = 'rgba(14,15,17,0.8)'; ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+      ctx.fillText(text, left + 12, y + h / 2 + 1);
+      ctx.textBaseline = 'alphabetic';
+    }
+
+    function drawCameraComposite(ctx, W, H, alpha) {
+      const v = els.video, vw = v.videoWidth, vh = v.videoHeight;
+      const s = Math.max(W / vw, H / vh), dw = vw * s, dh = vh * s, dx = (W - dw) / 2, dy = (H - dh) / 2;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+      ctx.save();
+      if (state.mirror) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+      ctx.drawImage(v, dx, dy, dw, dh);
+      ctx.restore();
+      if (alpha > 0 && state.split > 0) {
+        if (state.maskMode !== 'tap') drawStaticOverlay();
+        ctx.save();
+        ctx.beginPath(); ctx.rect(0, 0, W * Math.min(1, state.split / 100), H); ctx.clip();
+        if (state.mirror) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+        ctx.globalCompositeOperation = resolveBlend(currentColor());
+        ctx.drawImage(els.ov, dx, dy, dw, dh);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    function capturePhoto() {
+      const c = document.createElement('canvas');
+      c.width = PHOTO_W; c.height = PHOTO_H;
+      const ctx = c.getContext('2d');
+      const color = currentColor(), a = visibleAlpha();
+      if (state.source === 'camera' && els.video.readyState >= 2 && els.video.videoWidth) {
+        drawCameraComposite(ctx, PHOTO_W, PHOTO_H, a);
+      } else {
+        drawRoomToCanvas(ctx, 0, 0, PHOTO_W, PHOTO_H, state.roomPreset, WALL_ORIGINAL, roomWallHex(a), state.split / 100);
+      }
+      if (a > 0 && state.split > 0 && state.split < 100) {
+        const sx = PHOTO_W * state.split / 100;
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(sx - 1.5, 0, 3, PHOTO_H);
+        drawPill(ctx, 'After', 16, 16, false);
+        drawPill(ctx, 'Before', PHOTO_W - 16, 16, true);
+      }
+      drawPill(ctx, color.nameEn + ' · ' + color.effectEn, 16, PHOTO_H - 46, false);
+      return c;
+    }
+
+    function fitFont(ctx, text, maxW, size, weight, family) {
+      let s = size;
+      ctx.font = weight + ' ' + s + 'px ' + family;
+      while (s > 11 && ctx.measureText(text).width > maxW) {
+        s -= 1;
+        ctx.font = weight + ' ' + s + 'px ' + family;
+      }
+    }
+    function wrapLines(ctx, text, maxW, maxLines) {
+      const words = text.split(/\s+/);
+      const lines = [];
+      let line = '';
+      for (let i = 0; i < words.length; i++) {
+        const test = line ? line + ' ' + words[i] : words[i];
+        if (ctx.measureText(test).width > maxW && line) {
+          lines.push(line);
+          line = words[i];
+          if (lines.length === maxLines) break;
+        } else {
+          line = test;
+        }
+      }
+      if (lines.length < maxLines && line) lines.push(line);
+      return lines;
+    }
+
+    function drawCert() {
+      if (!lastCert) return;
+      const cv = els.certCanvas, ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height, IH = PHOTO_H;
+      const rec = lastCert.rec, color = getColor(rec.colorId), problem = getProblem(rec.problemId);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+      ctx.drawImage(lastCert.photo, 0, 0, W, IH);
+      ctx.fillStyle = color.hex; ctx.fillRect(0, IH, W, 6);
+      const fy = IH + 6;
+
+      ctx.beginPath(); ctx.arc(56, fy + 56, 24, 0, Math.PI * 2);
+      ctx.fillStyle = color.hex; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#d2d2d7'; ctx.stroke();
+
+      ctx.textBaseline = 'alphabetic';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#bf4800'; ctx.font = '700 13px ' + FONT_EN;
+      ctx.fillText('AR COLOR COORDINATOR · LESSON 7 DIAGNOSIS', 96, fy + 38);
+      ctx.textAlign = 'right'; ctx.fillStyle = '#86868b'; ctx.font = '500 13px ' + FONT_EN;
+      ctx.fillText(formatDateTime(rec.at), W - 32, fy + 38);
+
+      ctx.textAlign = 'left'; ctx.fillStyle = '#1d1d1f';
+      const title = color.nameEn + '（' + color.nameJp + '）';
+      fitFont(ctx, title, W - 96 - 32, 26, 800, FONT_JP);
+      ctx.fillText(title, 96, fy + 72);
+
+      ctx.fillStyle = '#5b5b60';
+      const meta = 'お悩み：' + problem.titleJp + '　|　' + rec.coordinator + ' → ' + rec.client + '　|　' + color.partTag;
+      fitFont(ctx, meta, W - 64, 15, 600, FONT_JP);
+      ctx.fillText(meta, 32, fy + 114);
+
+      ctx.fillStyle = '#006bd6'; ctx.font = '600 16px ' + FONT_EN;
+      wrapLines(ctx, '“' + color.scriptEn + '”', W - 64, 3).forEach(function (ln, i) {
+        ctx.fillText(ln, 32, fy + 146 + i * 23);
+      });
+      els.certEmpty.hidden = true;
+      els.certWrap.hidden = false;
+    }
+
+    function capture() {
+      const photo = capturePhoto();
+      const rec = {
+        id: String(Date.now()), at: new Date().toISOString(),
+        colorId: state.colorId, problemId: state.problemId, roomPreset: state.roomPreset,
+        opacity: state.opacity, coordinator: coordName(), client: clientName(), source: state.source
+      };
+      lastCert = { photo: photo, rec: rec };
+      drawCert();
+      state.history.unshift(rec);
+      if (state.history.length > 12) state.history.length = 12;
+      renderHistory();
+      save();
+      els.flash.classList.remove('go'); void els.flash.offsetWidth; els.flash.classList.add('go');
+      if (state.activeTab === 'cert' && !state.sheetCollapsed) {
+        showToast('診断書を作成しました');
+      } else {
+        certUnseen = true;
+        renderTabs();
+        showToast('診断書を作成しました（「診断書」タブで保存できます）');
+      }
+    }
+
+    function certFileName() {
+      const rec = lastCert ? lastCert.rec : null;
+      const d = rec ? new Date(rec.at) : new Date();
+      const pad = function (n) { return String(n).padStart(2, '0'); };
+      return 'AR_Color_Diagnosis_' + (rec ? rec.colorId : 'color') + '_' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '_' + pad(d.getHours()) + pad(d.getMinutes()) + '.png';
+    }
+    function canvasBlob() {
+      return new Promise(function (resolve) {
+        if (els.certCanvas.toBlob) els.certCanvas.toBlob(resolve, 'image/png'); else resolve(null);
+      });
+    }
+    async function savePng() {
+      if (!lastCert) return;
+      const name = certFileName();
+      const blob = await canvasBlob();
+      const a = document.createElement('a');
+      a.download = name;
+      let url = null;
+      if (blob) { url = URL.createObjectURL(blob); a.href = url; }
+      else a.href = els.certCanvas.toDataURL('image/png');
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      if (url) setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    }
+    async function sharePng() {
+      if (!lastCert) return;
+      const blob = await canvasBlob();
+      if (!blob) return;
+      const file = new File([blob], certFileName(), { type: 'image/png' });
+      try {
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: 'AR Color Coordinator 診断書' });
+        } else {
+          savePng();
+        }
+      } catch (e) { /* キャンセル時は何もしない */ }
+    }
+
+    function restoreHistory(i) {
+      const h = state.history[i];
+      if (!h) return;
+      state.colorId = getColor(h.colorId).id;
+      state.problemId = getProblem(h.problemId).id;
+      if (ROOM_PRESETS.some(function (r) { return r.id === h.roomPreset; })) state.roomPreset = h.roomPreset;
+      if (typeof h.opacity === 'number') state.opacity = clamp(Math.round(h.opacity), 0, 95);
+      if (typeof h.coordinator === 'string') state.coordinator = h.coordinator;
+      if (typeof h.client === 'string') state.client = h.client;
+      state.hudStep = 1;
+      renderAll();
+      revealSwatch();
+      save();
+      showToast('記録の設定を再現しました');
+    }
+
+    let resetArmed = false, resetTimer = 0;
+    function resetHistory() {
+      if (!resetArmed) {
+        resetArmed = true;
+        els.btnReset.textContent = 'もう一度押すと全部消えます';
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(function () { resetArmed = false; els.btnReset.textContent = '記録をリセット'; }, 3500);
+        return;
+      }
+      resetArmed = false;
+      clearTimeout(resetTimer);
+      els.btnReset.textContent = '記録をリセット';
+      state.history = [];
+      renderHistory();
+      save();
+    }
+
+    /* =========================================================
+       11. 読み上げ・コピー
+       ========================================================= */
+    const ttsOK = 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance !== 'undefined';
+    let voices = [], speaking = false, speakToken = 0;
+    function refreshVoices() { if (ttsOK) voices = window.speechSynthesis.getVoices() || []; }
+    function englishVoice() {
+      const en = voices.filter(function (v) { return /^en(-|_|$)/i.test(v.lang); });
+      return en.find(function (v) { return /en[-_]US/i.test(v.lang) && /(Samantha|Google|Natural|Aria|Jenny|Zira)/i.test(v.name); }) ||
+        en.find(function (v) { return /en[-_]US/i.test(v.lang); }) || en[0] || null;
+    }
+    function plainText(t) { return String(t).replace(/\s*\/\s*/g, ' ').replace(/[“”"]/g, ''); }
+    function speakQueue(items) {
+      if (!ttsOK) { showToast('このブラウザは音声読み上げに対応していません', 'warn'); return; }
+      const synth = window.speechSynthesis;
+      const token = ++speakToken;
+      synth.cancel();
+      const voice = englishVoice();
+      items.forEach(function (it, k) {
+        const u = new SpeechSynthesisUtterance(plainText(it.text));
+        u.lang = 'en-US';
+        if (voice) u.voice = voice;
+        u.rate = state.ttsRate;
+        u.pitch = it.pitch || 1;
+        u.onstart = function () {
+          if (token !== speakToken) return;
+          if (typeof it.step === 'number' && it.step !== state.hudStep) { state.hudStep = it.step; renderHud(); renderScript(); }
+        };
+        if (k === items.length - 1) {
+          u.onend = u.onerror = function () { if (token !== speakToken) return; speaking = false; renderSpeakState(); };
+        }
+        synth.speak(u);
+      });
+      speaking = true;
+      renderSpeakState();
+    }
+    function stopSpeaking() { speakToken++; if (ttsOK) window.speechSynthesis.cancel(); speaking = false; renderSpeakState(); }
+    function stepItems(i) {
+      const s = buildSteps()[i];
+      const items = [{ text: s.en, step: i }];
+      if (s.reply) items.push({ text: s.reply, step: i, pitch: 1.25 });
+      return items;
+    }
+    function speakCurrent() { if (speaking) stopSpeaking(); else speakQueue(stepItems(state.hudStep)); }
+    function speakAll() { if (speaking) stopSpeaking(); else speakQueue(stepItems(0).concat(stepItems(1), stepItems(2))); }
+    function renderSpeakState() {
+      els.hudSpeak.innerHTML = speaking ? ICON_STOP : ICON_SPEAK;
+      els.hudSpeak.classList.toggle('is-speaking', speaking);
+      els.hudSpeak.setAttribute('aria-label', speaking ? '読み上げを止める' : '英語音声で確認（S）');
+      els.btnSpeakAll.innerHTML = speaking ? ICON_STOP + '止める' : ICON_PLAY + '通しで読む';
+      els.btnSpeakAll.classList.toggle('is-speaking', speaking);
+      els.btnSpeakStep.innerHTML = ICON_SPEAK + '選択中のセリフ';
+    }
+
+    function scriptPlainText() {
+      const c = currentColor(), p = currentProblem();
+      const head = 'AR Color Coordinator — Lesson 7\nColor: ' + c.nameEn + '（' + c.nameJp + '）\nClient goal: ' + p.titleJp + '\n';
+      return head + '\n' + buildSteps().map(function (s) {
+        return s.tagLong + '\n' + s.en + (s.reply ? '\n(Client) ' + s.reply : '') + (state.showJp ? '\n' + s.jp : '');
+      }).join('\n\n');
+    }
+    async function copyScript() {
+      const text = scriptPlainText();
+      let ok = false;
+      if (navigator.clipboard && window.isSecureContext) {
+        try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { ok = false; }
+      }
+      if (!ok) {
+        const ta = els.copyBuffer;
+        ta.value = text;
+        ta.select();
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        ta.blur();
+      }
+      els.scriptMsg.textContent = ok ? '英語台本をコピーしました' : 'コピーできませんでした。台本を長押しして選択・コピーしてください。';
+      setTimeout(function () { els.scriptMsg.textContent = ''; }, 4000);
+    }
+
+    /* =========================================================
+       12. イベント
+       ========================================================= */
+    function bindEvents() {
+      els.btnSrcRoom.addEventListener('click', function () { setSource('room'); });
+      els.btnSrcCam.addEventListener('click', function () { setSource('camera'); });
+      els.btnRoomCycle.addEventListener('click', cycleRoom);
+      els.btnFlip.addEventListener('click', flipCamera);
+      els.btnMaskCycle.addEventListener('click', cycleMask);
+      els.btnCompare.addEventListener('click', toggleCompare);
+      els.btnHud.addEventListener('click', toggleHud);
+
+      // 押している間だけ Before
+      els.btnPeek.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        try { els.btnPeek.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+        setPeek(true);
+      });
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) {
+        els.btnPeek.addEventListener(ev, function () { setPeek(false); });
+      });
+      els.btnPeek.addEventListener('keydown', function (e) {
+        if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); e.stopPropagation(); setPeek(true); }
+      });
+      els.btnPeek.addEventListener('keyup', function (e) {
+        if (e.key === ' ' || e.key === 'Enter') { e.stopPropagation(); setPeek(false); }
+      });
+      els.btnPeek.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+      // Before / After の境目をドラッグ
+      let dragging = false;
+      els.knob.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        dragging = true;
+        try { els.knob.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+      });
+      els.knob.addEventListener('pointermove', function (e) {
+        if (!dragging) return;
+        const r = els.viewport.getBoundingClientRect();
+        const pct = Math.round(clamp((e.clientX - r.left) / r.width * 100, 2, 98));
+        if (pct !== state.split) { state.split = pct; renderPaint(); renderAdjust(); }
+      });
+      ['pointerup', 'pointercancel'].forEach(function (ev) {
+        els.knob.addEventListener(ev, function () { if (dragging) { dragging = false; save(); } });
+      });
+      els.knob.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault(); e.stopPropagation();
+          setSplit(clamp(state.split + (e.key === 'ArrowLeft' ? -5 : 5), 2, 98));
+        }
+      });
+
+      // カメラ映像の壁をタップ
+      els.viewport.addEventListener('click', function (e) {
+        if (e.target.closest('.vf-ui')) return;
+        if (state.source !== 'camera' || !stream) return;
+        if (state.maskMode !== 'tap') {
+          state.maskMode = 'tap';
+          showToast('タップした壁だけを塗ります（範囲は「調整」で戻せます）');
+        }
+        pickWallAt(e.clientX, e.clientY);
+        renderSourceUI(); renderAdjust(); renderPaint();
+        save();
+      });
+
+      els.hudPrev.addEventListener('click', function () { stepBy(-1); });
+      els.hudNext.addEventListener('click', function () { stepBy(1); });
+      els.hudSpeak.addEventListener('click', speakCurrent);
+      els.hudMode.addEventListener('click', function () {
+        state.hudMode = state.hudMode === 'client' ? 'presenter' : 'client';
+        renderHud(); save();
+      });
+
+      els.palette.addEventListener('click', function (e) {
+        const b = e.target.closest('[data-color]');
+        if (b) selectColor(b.dataset.color);
+      });
+      els.btnShutter.addEventListener('click', capture);
+      els.btnCapture2.addEventListener('click', capture);
+
+      els.tabs.forEach(function (t) {
+        t.addEventListener('click', function () { openTab(t.dataset.tab, true); });
+      });
+      els.sheetToggle.addEventListener('click', function () {
+        state.sheetCollapsed = !state.sheetCollapsed;
+        if (!state.sheetCollapsed && state.activeTab === 'cert') certUnseen = false;
+        renderTabs(); save();
+      });
+
+      els.problemGrid.addEventListener('click', function (e) {
+        const b = e.target.closest('[data-problem]');
+        if (b) selectProblem(b.dataset.problem);
+      });
+      els.btnSpeakClient.addEventListener('click', function () {
+        speakQueue([{ text: currentProblem().clientQuoteEn, pitch: 1.25 }]);
+      });
+
+      els.roomSeg.addEventListener('click', function (e) {
+        const b = e.target.closest('[data-room]');
+        if (b) setRoom(b.dataset.room);
+      });
+      els.maskSeg.addEventListener('click', function (e) {
+        const b = e.target.closest('[data-mask]');
+        if (b) setMask(b.dataset.mask);
+      });
+      els.rngTol.addEventListener('input', function () { state.tolerance = Number(els.rngTol.value); els.outTol.textContent = String(state.tolerance); save(); });
+      els.btnRepick.addEventListener('click', function () {
+        seed = null; renderSourceUI(); renderPaint();
+        showToast('塗りたい壁をタップしてください');
+      });
+      els.rngOpacity.addEventListener('input', function () {
+        state.opacity = Number(els.rngOpacity.value);
+        els.outOpacity.textContent = state.opacity + '%';
+        renderPaint(); save();
+      });
+      els.rngSplit.addEventListener('input', function () { setSplit(Number(els.rngSplit.value)); });
+      els.selBlend.addEventListener('change', function () {
+        state.blend = BLENDS.indexOf(els.selBlend.value) === -1 ? 'auto' : els.selBlend.value;
+        renderPaint(); renderAdjust(); save();
+      });
+
+      els.inCoord.addEventListener('input', function () { state.coordinator = els.inCoord.value; renderHud(); renderScript(); save(); });
+      els.inClient.addEventListener('input', function () { state.client = els.inClient.value; renderHud(); renderScript(); save(); });
+      els.tglSlash.addEventListener('click', function () { state.showSlash = !state.showSlash; renderHud(); renderScript(); save(); });
+      els.tglJp.addEventListener('click', function () { state.showJp = !state.showJp; renderHud(); renderScript(); save(); });
+      els.tglGrammar.addEventListener('click', function () { state.showGrammar = !state.showGrammar; renderHud(); renderScript(); save(); });
+      els.stepList.addEventListener('click', function (e) {
+        const b = e.target.closest('[data-step]');
+        if (b) selectStep(Number(b.dataset.step));
+      });
+      els.btnSpeakAll.addEventListener('click', speakAll);
+      els.btnSpeakStep.addEventListener('click', function () { stopSpeaking(); speakQueue(stepItems(state.hudStep)); });
+      els.selRate.addEventListener('change', function () { state.ttsRate = Number(els.selRate.value) || 0.9; save(); });
+      els.btnCopy.addEventListener('click', copyScript);
+
+      els.btnPng.addEventListener('click', savePng);
+      els.btnShare.addEventListener('click', sharePng);
+      els.history.addEventListener('click', function (e) {
+        const b = e.target.closest('[data-history]');
+        if (b) restoreHistory(Number(b.dataset.history));
+      });
+      els.btnReset.addEventListener('click', resetHistory);
+
+      // PC のキー操作
+      document.addEventListener('keydown', function (e) {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.target.closest && e.target.closest('input, textarea, select')) return;
+        const k = e.key;
+        if (k >= '1' && k <= '7') selectColor(COLORS[Number(k) - 1].id);
+        else if (k === 'ArrowRight') stepBy(1);
+        else if (k === 'ArrowLeft') stepBy(-1);
+        else if (k === 'h' || k === 'H') toggleHud();
+        else if (k === 'c' || k === 'C') toggleCompare();
+        else if (k === 'b' || k === 'B') { if (!e.repeat) setPeek(true); }
+        else if (k === 's' || k === 'S') speakCurrent();
+        else if (k === 'p' || k === 'P') capture();
+        else return;
+        e.preventDefault();
+      });
+      document.addEventListener('keyup', function (e) { if (e.key === 'b' || e.key === 'B') setPeek(false); });
+      window.addEventListener('blur', function () { setPeek(false); });
+
+      // アプリを離れたらカメラを止め、戻ったら再開
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) {
+          if (state.source === 'camera' && stream) { resumeCamera = true; stopCamera(); }
+        } else if (resumeCamera) {
+          resumeCamera = false;
+          state.source = 'room';
+          startCamera();
+        }
+      });
+      window.addEventListener('pagehide', stopCamera);
+
+      // 画面サイズが変わったら Before/After の境目を合わせ直す
+      let resizeQueued = false;
+      const onResize = function () {
+        if (resizeQueued) return;
+        resizeQueued = true;
+        requestAnimationFrame(function () { resizeQueued = false; renderPaint(); });
+      };
+      if ('ResizeObserver' in window) new ResizeObserver(onResize).observe(els.viewport);
+      else window.addEventListener('resize', onResize);
+      if (wideMQ.addEventListener) wideMQ.addEventListener('change', renderTabs);
+    }
+
+    /* =========================================================
+       13. 起動
+       ========================================================= */
+    loadState();
+    buildPalette();
+    buildProblems();
+    bindEvents();
+    renderAll();
+    revealSwatch();
+    if (ttsOK) {
+      refreshVoices();
+      if (window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
+    }
+    try {
+      els.btnShare.hidden = !(navigator.canShare && navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] }));
+    } catch (e) { els.btnShare.hidden = true; }
+  })();
   </script>
 </body>
 </html>
